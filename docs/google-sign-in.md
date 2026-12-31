@@ -1,6 +1,6 @@
 # Đăng nhập Google
 
-Ứng dụng dùng nút Google Identity Services và xác minh ID token bằng `google-auth-library` trên máy chủ. Cookie phiên là HttpOnly; ID token không được lưu trong localStorage. Email giả từ phiên bản cũ không được dùng làm tài khoản đăng nhập.
+Ứng dụng dùng nút Google Identity Services và xác minh ID token trên máy chủ: `google-auth-library` khi chạy Express, hoặc Google JWKS khi chạy Cloudflare Pages Functions. Cookie phiên là HttpOnly; ID token không được lưu trong localStorage. Email giả từ phiên bản cũ không được dùng làm tài khoản đăng nhập.
 
 ## Cấu hình
 
@@ -36,13 +36,17 @@ APP_URL=https://convert.example.com
 PORT=3000
 ```
 
-Dùng HTTPS và cùng origin cho giao diện lẫn `/api/auth/*`. Chỉ đưa thư mục `dist` lên hosting tĩnh sẽ không đủ để đăng nhập. Vite dev và preview đã có middleware API để thử tại máy.
+Dùng HTTPS và cùng origin cho giao diện lẫn `/api/auth/*`. Chỉ đưa thư mục `dist` lên hosting tĩnh sẽ không đủ để đăng nhập. Vite dev và preview đã có middleware API để thử tại máy. Bản Cloudflare Pages dùng `functions/api/auth/` và `AUTH_COOKIE_SECRET` thay cho tiến trình Express; xem [hướng dẫn Cloudflare Pages](./cloudflare-pages.md).
 
 Máy chủ kiểm tra chữ ký, audience, issuer, thời hạn, nonce và email xác minh; yêu cầu đăng nhập kiểm tra Origin và CSRF. Cookie production có Secure, HttpOnly, SameSite=Lax. Đăng xuất hủy phiên ứng dụng, không đăng xuất toàn bộ tài khoản Google trên trình duyệt.
 
-Phiên có hạn 8 giờ và được lưu trong bộ nhớ của một tiến trình: khởi động lại máy chủ sẽ yêu cầu đăng nhập lại. Với nhiều máy chủ/replica, thay kho phiên bằng Redis hoặc cơ sở dữ liệu dùng chung trước khi triển khai ở quy mô đó.
+Phiên có hạn 8 giờ. Bản Express lưu phiên trong bộ nhớ một tiến trình, nên khởi động lại máy chủ sẽ yêu cầu đăng nhập lại. Bản Cloudflare Pages dùng cookie phiên được ký bằng `AUTH_COOKIE_SECRET`, hoạt động trên nhiều instance mà không cần kho phiên; đổi secret sẽ làm các phiên cũ hết hiệu lực.
 
 Đăng nhập chỉ xác thực tài khoản. Truyện và từ điển vẫn ở bộ nhớ cục bộ của trình duyệt; chưa có đồng bộ dữ liệu giữa các thiết bị hoặc phân tách dữ liệu cục bộ theo tài khoản.
+
+## Quyền Google Drive trong tương lai
+
+Đăng nhập hiện tại **không** yêu cầu quyền Google Drive. Nếu sau này thêm sao lưu/đồng bộ qua Drive, chỉ xin `https://www.googleapis.com/auth/drive.file` để ứng dụng truy cập các tệp mà chính ứng dụng tạo hoặc người dùng chọn cho ứng dụng. Không xin `https://www.googleapis.com/auth/drive` (toàn bộ Drive). Tách quyền Drive thành bước đồng ý riêng, chỉ khi người dùng bật tính năng đó.
 
 ## Kiểm thử
 
