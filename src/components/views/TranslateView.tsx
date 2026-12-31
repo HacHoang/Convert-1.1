@@ -6,6 +6,7 @@ import { readConvertPreference } from '../../utils/legacyCompatibility';
 import { STYLE_LABELS, resolveTranslationStyle, type TranslationStyleChoice } from '../../utils/translationStyle';
 import { TranslationStyleSelect } from '../TranslationStyleSelect';
 import { VoiceSetupDialog } from '../VoiceSetupDialog';
+import { Button, EmptyState, IconButton } from '../ui/primitives';
 function normalizeReaderTypography(text: string) {
   return text.normalize('NFC')
     // VietPhrase/Hán Việt uses Vietnamese punctuation in the reader. Keep the
@@ -109,12 +110,53 @@ import {
   HelpCircle,
   Eye,
   EyeOff,
-  Sparkles
+  Sparkles,
+  Ellipsis
 } from 'lucide-react';
 import { getActiveGeminiApiKey } from '../../utils/apiKeys';
 import { translateWithGemini } from '../../utils/geminiTranslation';
 import { quickTranslateOneMeaningForBatchDetailed } from '../../utils/quickTranslatorPort';
 import { useBackgroundTasks } from '../../context/BackgroundTasks';
+
+type ToolbarTranslationMode = 'vietphrase' | 'hanviet' | 'parallel';
+const SOURCE_SPLIT_MOBILE_KEY = 'convert_source_split_mobile';
+const SOURCE_SPLIT_DESKTOP_KEY = 'convert_source_split_desktop';
+const READING_MODE_KEY = 'hermes.readingFirstMode.v2';
+
+function readSourceSplit(desktop: boolean) {
+  const fallback = desktop ? 30 : 35;
+  try {
+    const saved = Number(localStorage.getItem(desktop ? SOURCE_SPLIT_DESKTOP_KEY : SOURCE_SPLIT_MOBILE_KEY));
+    return Number.isFinite(saved) && saved >= 15 && saved <= 85 ? saved : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function readReadingMode() {
+  try {
+    const saved = readConvertPreference(READING_MODE_KEY);
+    return saved === null || saved === undefined ? true : saved === 'true';
+  } catch {
+    return true;
+  }
+}
+
+const TranslationModeIcon: React.FC<{ mode: ToolbarTranslationMode; size?: number }> = ({ mode, size = 26 }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <rect x="1.5" y="1.5" width="21" height="21" rx="4.5" />
+    {mode === 'parallel' ? (
+      <>
+          <path d="M12 1.5v21" />
+        <path d="M6 8h3M6 12h3M15 8h3M15 12h3" />
+      </>
+    ) : (
+      <text x="12" y="14.7" textAnchor="middle" fill="currentColor" stroke="none" fontSize="7.6" fontWeight="700" fontFamily="var(--font-ui)">
+        {mode === 'hanviet' ? 'HV' : 'VP'}
+      </text>
+    )}
+  </svg>
+);
 
 export const TranslateView: React.FC = () => {
   const background = useBackgroundTasks();
@@ -151,11 +193,39 @@ export const TranslateView: React.FC = () => {
   
   // Translation mode: 'vietphrase' | 'hanviet' | 'chinese' | 'parallel'
   const [viewMode, setViewMode] = useState<'vietphrase' | 'hanviet' | 'chinese' | 'parallel' | 'ai'>('vietphrase');
+  const [isViewModeMenuOpen, setIsViewModeMenuOpen] = useState(false);
+  const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const [aiTranslation, setAiTranslation] = useState<{ sourceText: string; style: string; text: string } | null>(null);
   const [isAiTranslating, setIsAiTranslating] = useState(false);
   
-  const [isReadingMode, setIsReadingMode] = useState(false);
+  const [isReadingMode, setIsReadingMode] = useState(readReadingMode);
+  const [showReadingTools, setShowReadingTools] = useState(false);
+  const [quickLookupEnabled, setQuickLookupEnabled] = useState(() => localStorage.getItem('hermes.quickLookupEnabled') !== 'false');
+  const [readerPalette, setReaderPalette] = useState<'paper' | 'ink'>(() => localStorage.getItem('hermes.readerPalette') === 'ink' ? 'ink' : 'paper');
+  useEffect(() => {
+    const updateQuickLookup = () => setQuickLookupEnabled(localStorage.getItem('hermes.quickLookupEnabled') !== 'false');
+    window.addEventListener('hermes:quick-lookup-setting', updateQuickLookup);
+    return () => window.removeEventListener('hermes:quick-lookup-setting', updateQuickLookup);
+  }, []);
+  useEffect(() => {
+    const updateReaderPalette = () => setReaderPalette(localStorage.getItem('hermes.readerPalette') === 'ink' ? 'ink' : 'paper');
+    window.addEventListener('hermes:reader-palette-setting', updateReaderPalette);
+    return () => window.removeEventListener('hermes:reader-palette-setting', updateReaderPalette);
+  }, []);
   const [isLoadingFile, setIsLoadingFile] = useState(false);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(READING_MODE_KEY, String(isReadingMode));
+    } catch {
+      // Reading mode persistence is optional when browser storage is unavailable.
+    }
+  }, [isReadingMode]);
+  useEffect(() => {
+    const openSource = () => setIsReadingMode(false);
+    window.addEventListener('hermes:open-source', openSource);
+    return () => window.removeEventListener('hermes:open-source', openSource);
+  }, []);
 
   // Modal Lưu Chương Thông Minh vào /local/Hermes/Lib/[Tên Truyện]/[Tên Chương]
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
@@ -202,13 +272,35 @@ export const TranslateView: React.FC = () => {
   useEffect(() => { if (!selectionInfo.visible) setPendingDictionaryAction(null); }, [selectionInfo.visible]);
 
   // Tỷ lệ phần trăm chia giữa 2 khung Trung & Vietphrase (15% - 85%)
-  const [splitPercent, setSplitPercent] = useState<number>(15);
+  const [splitPercent, setSplitPercent] = useState<number>(() => readSourceSplit(typeof window !== 'undefined' ? window.innerWidth >= 768 : true));
   const [isDraggingSplit, setIsDraggingSplit] = useState(false);
   const [isMdScreen, setIsMdScreen] = useState(typeof window !== 'undefined' ? window.innerWidth >= 768 : true);
+  const splitPercentRef = useRef(splitPercent);
 
   const containerRef = useRef<HTMLDivElement>(null);
+  const viewModeMenuRef = useRef<HTMLDivElement>(null);
+  const moreMenuRef = useRef<HTMLDivElement>(null);
   const readerHeaderRef = useRef<HTMLDivElement>(null);
   const [readerHeaderHeight, setReaderHeaderHeight] = useState(48);
+  useEffect(() => {
+    if (!isViewModeMenuOpen && !isMoreMenuOpen) return;
+    const closeOnOutsidePointer = (event: PointerEvent) => {
+      if (!viewModeMenuRef.current?.contains(event.target as Node)) setIsViewModeMenuOpen(false);
+      if (!moreMenuRef.current?.contains(event.target as Node)) setIsMoreMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setIsViewModeMenuOpen(false);
+        setIsMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener('pointerdown', closeOnOutsidePointer);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsidePointer);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isViewModeMenuOpen, isMoreMenuOpen]);
   useEffect(() => {
     const header = readerHeaderRef.current;
     if (!header) return;
@@ -263,19 +355,50 @@ export const TranslateView: React.FC = () => {
 
 
   // Measure the workspace itself: the phone frame can be narrow on a wide PC.
-  useEffect(() => {
+  useLayoutEffect(() => {
     const workspace = splitPaneRef.current;
     if (!workspace) return;
-    const observer = new ResizeObserver(([entry]) => setIsMdScreen(entry.contentRect.width >= 768));
+    const updateLayoutMode = (measuredWidth?: number) => {
+      const width = measuredWidth && measuredWidth > 0 ? measuredWidth : workspace.getBoundingClientRect().width || window.innerWidth;
+      setIsMdScreen(width >= 768);
+    };
+    updateLayoutMode();
+    const observer = new ResizeObserver(([entry]) => updateLayoutMode(entry.contentRect.width));
+    const handleWindowResize = () => updateLayoutMode();
     observer.observe(workspace);
-    return () => observer.disconnect();
+    window.addEventListener('resize', handleWindowResize);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('resize', handleWindowResize);
+    };
   }, []);
+
+  useEffect(() => {
+    const restored = readSourceSplit(isMdScreen);
+    splitPercentRef.current = restored;
+    setSplitPercent(restored);
+  }, [isMdScreen]);
+
+  const persistSplitPercent = (percent: number) => {
+    try {
+      localStorage.setItem(isMdScreen ? SOURCE_SPLIT_DESKTOP_KEY : SOURCE_SPLIT_MOBILE_KEY, String(percent));
+    } catch {}
+  };
+
+  const applySplitPercent = (percent: number, persist = false) => {
+    const clamped = Math.max(15, Math.min(85, Math.round(percent)));
+    splitPercentRef.current = clamped;
+    setSplitPercent(clamped);
+    if (persist) persistSplitPercent(clamped);
+  };
 
   // Xử lý kéo thả đường kẻ tiếp xúc giữa Trung và Vietphrase
   const handleDividerPointerDown = (e: React.PointerEvent) => {
     e.preventDefault();
     setIsDraggingSplit(true);
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    try {
+      (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    } catch {}
   };
 
   const handleDividerPointerMove = (e: React.PointerEvent) => {
@@ -292,22 +415,31 @@ export const TranslateView: React.FC = () => {
       percent = (offsetY / rect.height) * 100;
     }
 
-    const clamped = Math.max(15, Math.min(85, Math.round(percent)));
-    setSplitPercent(clamped);
+    const minimum = isHorizontal ? 15 : Math.min(50, Math.max(15, (140 / Math.max(rect.height, 1)) * 100));
+    applySplitPercent(Math.max(minimum, percent));
   };
 
   const handleDividerPointerUp = (e: React.PointerEvent) => {
     if (isDraggingSplit) {
       setIsDraggingSplit(false);
+      persistSplitPercent(splitPercentRef.current);
       try {
-        (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+        (e.currentTarget as HTMLElement).releasePointerCapture(e.pointerId);
       } catch {}
     }
   };
 
   const handleDividerDoubleClick = () => {
-    setSplitPercent(50);
+    applySplitPercent(50, true);
     showToast('Đã đặt lại tỷ lệ chia 50:50');
+  };
+
+  const handleDividerKeyDown = (event: React.KeyboardEvent) => {
+    const decrease = isMdScreen ? event.key === 'ArrowLeft' : event.key === 'ArrowUp';
+    const increase = isMdScreen ? event.key === 'ArrowRight' : event.key === 'ArrowDown';
+    if (!decrease && !increase) return;
+    event.preventDefault();
+    applySplitPercent(splitPercentRef.current + (increase ? 5 : -5), true);
   };
 
   // Sync activeRawText from context
@@ -391,6 +523,9 @@ export const TranslateView: React.FC = () => {
   );
 
   const detectedHeading = useMemo(() => detectChapterHeading(inputChinese), [inputChinese]);
+  const quickTranslationBodyStart = detectedHeading && inputChinese.trimStart().startsWith(detectedHeading.raw)
+    ? Math.max(0, inputChinese.indexOf('\n') + 1)
+    : 0;
 
   // Keep the recognized number outside the translation engine: Latin text is
   // otherwise tokenized into separate characters ("C h ư ơ n g").
@@ -504,6 +639,7 @@ export const TranslateView: React.FC = () => {
       const detectedTitle = detectChapterHeading(extractedText)?.raw || '';
 
       setInputChinese(extractedText);
+      setIsReadingMode(true);
       setActiveRawText(extractedText);
       setTokenOverrides({});
       setChapterTitle(detectedTitle);
@@ -526,6 +662,7 @@ export const TranslateView: React.FC = () => {
       const text = await navigator.clipboard.readText();
       if (text) {
         setInputChinese(text);
+        setIsReadingMode(true);
         setActiveRawText(text);
         setTokenOverrides({});
         const title = detectChapterHeading(text)?.raw || '';
@@ -1456,7 +1593,7 @@ export const TranslateView: React.FC = () => {
 
       {/* Toast Notification Banner - Hỗ trợ chuẩn thông báo "Đã lưu" hoặc "Lỗi" màu đỏ */}
       {/* Floating Selection Tooltip Toolbar for Highlighted Words */}
-      {selectionInfo.visible && !inspectModal.isOpen && createPortal(
+      {quickLookupEnabled && selectionInfo.visible && !inspectModal.isOpen && createPortal(
         <div
           id="selection-bubble-toolbar"
           onMouseDown={event => {
@@ -1559,7 +1696,7 @@ export const TranslateView: React.FC = () => {
 
             <button
               onClick={() => setPendingDictionaryAction('delete')}
-              className="studio-action col-span-3 w-full hover:text-rose-500"
+              className="studio-action col-span-3 w-full hover:text-danger"
               title="Xóa cụm từ này khỏi Tệp Name hoặc Vietphrase"
             >
               <Trash2 size={13} />
@@ -1591,7 +1728,7 @@ export const TranslateView: React.FC = () => {
                     setPendingDictionaryAction(null);
                     setSelectionInfo(prev => ({ ...prev, visible: false }));
                   }}
-                  className={`rounded-md px-3 py-1.5 font-medium text-white ${pendingDictionaryAction === 'delete' ? 'bg-rose-600 hover:bg-rose-500' : 'bg-amber-600 hover:bg-amber-500'}`}
+                  className={`rounded-md px-3 py-1.5 font-medium ${pendingDictionaryAction === 'delete' ? 'bg-danger text-on-accent hover:brightness-105' : 'bg-warning-soft text-warning hover:brightness-105'}`}
                 >
                   {pendingDictionaryAction === 'delete' ? 'Xóa từ' : 'Thêm bỏ qua'}
                 </button>
@@ -1602,14 +1739,14 @@ export const TranslateView: React.FC = () => {
         document.body,
       )}
 
-      {/* Top Controls Bar - Toàn bộ các nút dạng ICON siêu nhỏ gọn */}
-      <div data-translate-toolbar className={`shrink-0 p-2 px-3 border-b flex flex-nowrap items-center justify-between gap-2 text-xs transition-colors [&_button]:shrink-0 [&_button]:disabled:opacity-35 [&_button]:disabled:pointer-events-none [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-cyan-400 [&_svg]:shrink-0 ${readerThemeClasses.bar}`}>
-        {/* Nhóm 1: 6 nút chức năng (Mở file, Dán, Copy, Làm mới, Tải file, Xóa) */}
-        <div role="group" aria-label="Công cụ văn bản" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&_button]:w-7 @min-[768px]/app:[&_button]:w-8 @min-[900px]:gap-1.5">
+      {/* Top Controls Bar */}
+      {(!isReadingMode || showReadingTools) && <div data-translate-toolbar className={`relative z-40 shrink-0 border-b p-2 px-3 flex flex-nowrap items-center justify-between gap-2 text-xs transition-colors [&_button]:shrink-0 [&_button]:disabled:opacity-35 [&_button]:disabled:pointer-events-none [&_button]:focus-visible:outline-2 [&_button]:focus-visible:outline-cyan-400 [&_svg]:shrink-0 ${readerThemeClasses.bar}`}>
+        <div role="group" aria-label="Công cụ văn bản" className="flex min-w-0 flex-1 items-center gap-1 overflow-visible @min-[900px]:gap-1.5">
           <button
+            type="button"
             onClick={handleTriggerFileInput}
             disabled={isLoadingFile}
-            className="w-8 h-8 rounded-lg bg-raised hover:bg-accent hover:text-main text-accent border border-line hover:border-accent flex items-center justify-center transition-all shadow-2xs group"
+            className="h-10 w-10 rounded-lg bg-raised hover:bg-accent hover:text-main text-accent border border-line hover:border-accent flex items-center justify-center transition-all shadow-2xs group"
             title="Mở tệp (.txt, .docx)"
             aria-label="Mở tệp"
           >
@@ -1617,8 +1754,9 @@ export const TranslateView: React.FC = () => {
           </button>
 
           <button
+            type="button"
             onClick={handlePasteClipboard}
-            className="w-8 h-8 rounded-lg bg-raised hover:bg-accent hover:text-main text-main border border-line hover:border-accent flex items-center justify-center transition-all shadow-2xs group"
+            className="h-10 w-10 rounded-lg bg-raised hover:bg-accent hover:text-main text-main border border-line hover:border-accent flex items-center justify-center transition-all shadow-2xs group"
             title="Dán từ clipboard"
             aria-label="Dán từ clipboard"
           >
@@ -1626,9 +1764,10 @@ export const TranslateView: React.FC = () => {
           </button>
 
           <button
+            type="button"
             onClick={handleCopyChapter}
             disabled={!inputChinese.trim()}
-            className="w-8 h-8 rounded-lg bg-raised hover:bg-accent hover:text-main text-main border border-line hover:border-accent flex items-center justify-center transition-all shadow-2xs group"
+            className="h-10 w-10 rounded-lg bg-raised hover:bg-accent hover:text-main text-main border border-line hover:border-accent flex items-center justify-center transition-all shadow-2xs group"
             title="Sao chép bản dịch"
             aria-label="Sao chép bản dịch"
           >
@@ -1636,131 +1775,138 @@ export const TranslateView: React.FC = () => {
           </button>
 
           <button
-            onClick={handleRefreshTranslation}
-            disabled={isRefreshing || !inputChinese.trim()}
-            className="w-8 h-8 rounded-lg bg-raised hover:bg-accent hover:text-main text-main border border-line hover:border-accent flex items-center justify-center transition-all shadow-2xs group"
-            title="Làm mới bản dịch"
-            aria-label="Làm mới bản dịch"
-          >
-            <RefreshCw 
-              size={14} 
-              className={`text-accent group-hover:text-main transition-all ${
-                isRefreshing ? 'animate-spin text-main' : 'group-hover:rotate-45'
-              }`} 
-            />
-          </button>
-
-          <button
+            type="button"
             onClick={handleSaveAsTxtFile}
             disabled={!inputChinese.trim()}
-            className="w-8 h-8 rounded-lg bg-raised hover:bg-emerald-600 hover:text-main text-main border border-line hover:border-emerald-500 flex items-center justify-center transition-all shadow-2xs group"
-            title="Tải về file .txt"
-            aria-label="Tải về file .txt"
+            className="h-10 w-10 rounded-lg bg-raised hover:bg-success-soft text-main border border-line hover:border-success flex items-center justify-center transition-all shadow-2xs group"
+            title="Lưu file .txt"
+            aria-label="Lưu file .txt"
           >
-            <Download size={15} className="text-emerald-400 group-hover:text-main transition-colors" />
+            <Download size={15} className="text-success transition-colors" />
           </button>
 
-          <button
-            onClick={handleClearInput}
-            disabled={!inputChinese.trim()}
-            className="w-8 h-8 rounded-lg bg-raised hover:bg-rose-900/60 hover:text-rose-300 text-muted border border-line hover:border-rose-600 flex items-center justify-center transition-all shadow-2xs"
-            title="Xóa nội dung"
-            aria-label="Xóa nội dung"
-          >
-            <Trash2 size={14} />
-          </button>
+          <div ref={moreMenuRef} className="relative shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                setIsMoreMenuOpen(value => !value);
+                setIsViewModeMenuOpen(false);
+              }}
+              className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors shadow-2xs ${
+                isMoreMenuOpen ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-raised text-main hover:bg-hover'
+              }`}
+              title="Thêm công cụ"
+              aria-label="Thêm công cụ"
+              aria-haspopup="menu"
+              aria-expanded={isMoreMenuOpen}
+            >
+              <Ellipsis size={20} />
+            </button>
 
-          {/* Nút Tìm và thay thế nhanh */}
-          <button
-            onClick={() => setIsFindReplaceOpen(v => !v)}
-            className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all shadow-2xs group ${
-              isFindReplaceOpen 
-                ? 'bg-accent text-main border-accent shadow-cyan-900/30' 
-                : 'bg-raised text-main border-line hover:bg-hover hover:text-main'
-            }`}
-            title="Tìm & Thay thế nhanh trong chương (Alt+F)"
-            aria-label="Tìm và thay thế"
-            aria-expanded={isFindReplaceOpen}
-          >
-            <Replace size={15} />
-          </button>
+            {isMoreMenuOpen && (
+              <div role="menu" aria-label="Công cụ bổ sung" className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-56 rounded-xl border border-line bg-surface p-1.5 text-main shadow-xl">
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-toolbar-action="refresh"
+                  disabled={isRefreshing || !inputChinese.trim()}
+                  onClick={() => { handleRefreshTranslation(); setIsMoreMenuOpen(false); }}
+                  className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-hover"
+                >
+                  <RefreshCw size={17} className={isRefreshing ? 'animate-spin text-accent' : 'text-muted'} />
+                  <span className="flex-1 text-sm font-medium">Làm mới bản dịch</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-toolbar-action="clear"
+                  disabled={!inputChinese.trim()}
+                  onClick={() => { handleClearInput(); setIsMoreMenuOpen(false); }}
+                  className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-danger hover:bg-danger-soft"
+                >
+                  <Trash2 size={17} />
+                  <span className="flex-1 text-sm font-medium">Xóa nội dung</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  data-toolbar-action="find-replace"
+                  onClick={() => { setIsFindReplaceOpen(value => !value); setIsMoreMenuOpen(false); }}
+                  className={`flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-hover ${isFindReplaceOpen ? 'bg-accent-soft text-accent' : ''}`}
+                >
+                  <Replace size={17} />
+                  <span className="flex-1 text-sm font-medium">Tìm và thay thế</span>
+                  {isFindReplaceOpen && <Check size={15} aria-hidden="true" />}
+                </button>
+                <button
+                  type="button"
+                  role="menuitemcheckbox"
+                  data-toolbar-action="sync-scroll"
+                  aria-checked={isSyncScroll}
+                  onClick={() => {
+                    setIsSyncScroll(previous => {
+                      const next = !previous;
+                      try { localStorage.setItem('convert_sync_scroll', String(next)); } catch {}
+                      showToast(next ? 'Đã bật cuộn đồng bộ' : 'Đã tắt cuộn đồng bộ');
+                      return next;
+                    });
+                    setIsMoreMenuOpen(false);
+                  }}
+                  className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-hover"
+                >
+                  {isSyncScroll ? <Link2 size={17} className="text-accent" /> : <Unlink2 size={17} className="text-muted" />}
+                  <span className="flex-1 text-sm font-medium">Cuộn đồng bộ</span>
+                  <span className="text-xs text-muted">{isSyncScroll ? 'Bật' : 'Tắt'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
 
-          {/* Nút Cuộn đồng bộ hai chiều */}
+        <div ref={viewModeMenuRef} className="relative z-10 shrink-0 border-l border-line pl-2">
           <button
+            type="button"
             onClick={() => {
-              setIsSyncScroll(prev => {
-                const next = !prev;
-                try { localStorage.setItem('convert_sync_scroll', String(next)); } catch {}
-                showToast(next ? 'Đã bật cuộn đồng bộ' : 'Đã tắt cuộn đồng bộ');
-                return next;
-              });
+              setIsViewModeMenuOpen(value => !value);
+              setIsMoreMenuOpen(false);
             }}
-            className={`w-8 h-8 rounded-lg border flex items-center justify-center transition-all shadow-2xs group ${
-              isSyncScroll
-                ? 'bg-accent/20 text-accent border-accent/50 hover:bg-accent/30'
-                : 'bg-raised text-muted border-line hover:text-main'
-            }`}
-            title={isSyncScroll ? "Cuộn đồng bộ 2 khung: BẬT (Alt+K)" : "Cuộn đồng bộ 2 khung: TẮT (Alt+K)"}
-            aria-label="Cuộn đồng bộ"
-            aria-pressed={isSyncScroll}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-accent/60 bg-accent-soft text-accent hover:bg-accent/20"
+            title={`Chế độ bản dịch: ${viewMode === 'hanviet' ? 'Hán Việt' : viewMode === 'parallel' ? 'Song song' : 'Vietphrase'}`}
+            aria-label={`Chọn chế độ bản dịch. Hiện tại: ${viewMode === 'hanviet' ? 'Hán Việt' : viewMode === 'parallel' ? 'Song song' : 'Vietphrase'}`}
+            aria-haspopup="listbox"
+            aria-expanded={isViewModeMenuOpen}
           >
-            {isSyncScroll ? <Link2 size={15} /> : <Unlink2 size={15} />}
+            <TranslationModeIcon mode={viewMode === 'hanviet' || viewMode === 'parallel' ? viewMode : 'vietphrase'} />
           </button>
 
+          {isViewModeMenuOpen && (
+            <div role="listbox" aria-label="Chế độ bản dịch" className="absolute right-0 top-[calc(100%+0.5rem)] z-50 w-48 rounded-xl border border-line bg-surface p-1.5 text-main shadow-xl">
+              {([
+                ['vietphrase', 'Vietphrase', 'Dịch nghĩa tiếng Việt'],
+                ['hanviet', 'Hán Việt', 'Phiên âm chữ Hán'],
+                ['parallel', 'Song song', 'Đối chiếu bản gốc và bản dịch'],
+              ] as const).map(([mode, label, description]) => (
+                <button
+                  key={mode}
+                  type="button"
+                  role="option"
+                  data-translation-mode={mode}
+                  aria-label={`${label}: ${description}`}
+                  aria-selected={viewMode === mode}
+                  onClick={() => { setViewMode(mode); setIsViewModeMenuOpen(false); }}
+                  className="flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left hover:bg-hover"
+                >
+                  <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-raised text-muted" aria-hidden="true">
+                    <TranslationModeIcon mode={mode} size={22} />
+                  </span>
+                  <span className="flex-1"><span className="block text-sm font-medium">{label}</span><span className="block text-xs text-muted">{description}</span></span>
+                  {viewMode === mode && <Check size={15} className="text-accent" aria-hidden="true" />}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
-
-        {/* Chuyển chương trước / tiếp */}
-        {/* Nhóm 2: 3 nút chế độ xem rút gọn thành ICON nhỏ gọn kèm tooltip khi giữ/rê chuột */}
-        <div role="group" aria-label="Chế độ bản dịch" className="flex items-center p-0.5 bg-canvas rounded-lg border border-line shrink-0 gap-0.5">
-          {/* Nút 1: Vietphrase */}
-          <button
-            onClick={() => setViewMode('vietphrase')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-all relative group ${
-              viewMode === 'vietphrase' 
-                ? 'bg-accent text-main shadow-xs font-semibold' 
-                : 'text-muted hover:text-main hover:bg-surface'
-            }`}
-            title="Vietphrase — dịch nghĩa tiếng Việt"
-            aria-label="Chế độ Vietphrase"
-            aria-pressed={viewMode === 'vietphrase'}
-          >
-            <Languages size={18} aria-hidden="true" />
-          </button>
-
-          {/* Nút 2: Hán Việt */}
-          <button
-            onClick={() => setViewMode('hanviet')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-all relative group ${
-              viewMode === 'hanviet' 
-                ? 'bg-accent text-main shadow-xs font-semibold' 
-                : 'text-muted hover:text-main hover:bg-surface'
-            }`}
-            title="Hán Việt — phiên âm chữ Hán"
-            aria-label="Chế độ Hán Việt"
-            aria-pressed={viewMode === 'hanviet'}
-          >
-            <span aria-hidden="true" className="text-[13px] font-semibold leading-none tracking-tight">HV</span>
-          </button>
-
-          {/* Nút 3: Song song */}
-          <button
-            onClick={() => setViewMode('parallel')}
-            className={`w-8 h-8 rounded-md flex items-center justify-center transition-all relative group ${
-              viewMode === 'parallel' 
-                ? 'bg-accent text-main shadow-xs font-semibold' 
-                : 'text-muted hover:text-main hover:bg-surface'
-            }`}
-            title="Song song — đối chiếu bản gốc và bản dịch"
-            aria-label="Chế độ Song song"
-            aria-pressed={viewMode === 'parallel'}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <rect x="2" y="3" width="20" height="18" rx="2" />
-              <path d="M12 3v18M5 8h4m-4 4h4m-4 4h4m6-8h4m-4 4h4m-4 4h4" />
-            </svg>
-          </button>
-        </div>
-      </div>
+      </div>}
 
       {/* Find & Replace Collapsible Panel */}
       {isFindReplaceOpen && (
@@ -1780,7 +1926,7 @@ export const TranslateView: React.FC = () => {
                 className="bg-transparent text-main placeholder-subtle outline-none text-xs w-32 sm:w-44"
               />
               {findQuery && (
-                <span className="text-[10px] text-muted px-1 font-mono">
+                <span className="text-xs text-muted px-1 font-mono">
                   {findMatches.length > 0 ? `${currentMatchIndex + 1}/${findMatches.length}` : '0'}
                 </span>
               )}
@@ -1838,7 +1984,7 @@ export const TranslateView: React.FC = () => {
                 onChange={(e) => setSaveToDictOnReplace(e.target.checked)}
                 className="rounded border-line bg-canvas text-accent focus:ring-0 w-3.5 h-3.5"
               />
-              <span className="text-[11px]">Lưu vào từ điển Vietphrase</span>
+              <span className="text-xs">Lưu vào từ điển Vietphrase</span>
             </label>
 
             <button
@@ -1861,21 +2007,30 @@ export const TranslateView: React.FC = () => {
         }`}
       >
         {/* Left / Top: Khung Trung */}
+        {!isReadingMode && !isMdScreen && <button type="button" className="absolute inset-0 z-30 bg-black/45" aria-label="Đóng bản gốc" onClick={() => setIsReadingMode(true)} />}
         {!isReadingMode && (
            <div 
+             data-source-pane
+             data-source-collapsed={false}
              style={{
                width: isMdScreen ? `${splitPercent}%` : '100%',
-               height: !isMdScreen ? `${splitPercent}%` : '100%',
+               height: !isMdScreen ? '82%' : '100%',
+               position: !isMdScreen ? 'absolute' : undefined,
+               bottom: !isMdScreen ? 0 : undefined,
+               zIndex: !isMdScreen ? 40 : undefined,
              }}
-             className={`@container/source min-w-0 min-h-0 shrink-0 flex flex-col overflow-hidden transition-colors ${
+             className={`@container/source min-w-0 shrink-0 flex flex-col overflow-hidden transition-[height,background-color] duration-150 ${!isMdScreen ? 'rounded-t-2xl border-t border-line shadow-2xl' : ''} ${
                isLight ? 'bg-canvas/90 border-r border-line' : isSepia ? 'bg-surface/90 border-r border-line' : 'bg-surface/60'
              }`}
            >
-            <div data-source-header style={{ height: isMdScreen ? readerHeaderHeight : 32 }} className={`shrink-0 px-3 py-1 ${isMdScreen ? 'border-b-0' : 'border-b'} flex items-center justify-between gap-2 text-xs transition-colors ${readerThemeClasses.bar}`}>
+            <div data-source-header style={{ height: isMdScreen ? readerHeaderHeight : 40 }} className={`shrink-0 px-3 py-1 ${isMdScreen ? 'border-b-0' : 'border-b'} flex items-center justify-between gap-2 text-xs transition-colors ${readerThemeClasses.bar}`}>
               <span title="Tiếng Trung" className="min-w-0 truncate font-semibold text-main">Tiếng Trung</span>
-              <span title={`${inputChinese.length.toLocaleString('vi-VN')} chữ`} className="shrink-0 whitespace-nowrap text-[11px] tabular-nums opacity-75">
-                {inputChinese.length.toLocaleString('vi-VN')} chữ
-              </span>
+              <div className="flex shrink-0 items-center gap-1">
+                <span title={`${inputChinese.length.toLocaleString('vi-VN')} chữ`} className="whitespace-nowrap text-xs tabular-nums opacity-75">
+                  {inputChinese.length.toLocaleString('vi-VN')} chữ
+                </span>
+                <button type="button" onClick={() => setIsReadingMode(true)} className="grid h-10 min-w-10 place-items-center rounded-lg text-muted hover:bg-hover hover:text-main" title="Đóng bản gốc" aria-label="Đóng bản gốc"><X size={18} /></button>
+              </div>
             </div>
 
             {/* Vùng soạn thảo tiếng Trung tự do */}
@@ -1898,26 +2053,33 @@ export const TranslateView: React.FC = () => {
                   }
                 }}
                 placeholder="Nhập hoặc dán văn bản tiếng Trung vào đây..."
-                className={`flex-1 w-full h-full p-3 bg-transparent reader-chinese text-sm resize-none focus:outline-none focus:ring-0 leading-relaxed font-normal ${
-                  isLight ? 'text-main placeholder-subtle' : isSepia ? 'text-main placeholder-[#a69279]' : 'text-main placeholder-subtle'
-                }`}
+                className="flex-1 h-full w-full resize-none bg-transparent p-3 font-normal leading-relaxed text-main placeholder-subtle reader-chinese focus:outline-none focus:ring-0"
               />
             </div>
           </div>
         )}
 
         {/* Thanh kẻ tiếp xúc kéo thả (Draggable Split Divider) */}
-        {!isReadingMode && (
+        {!isReadingMode && isMdScreen && (
           <div
+            data-split-divider
+            role="separator"
+            aria-label="Điều chỉnh tỷ lệ vùng nguồn và bản dịch"
+            aria-orientation={isMdScreen ? 'vertical' : 'horizontal'}
+            aria-valuemin={15}
+            aria-valuemax={85}
+            aria-valuenow={splitPercent}
+            tabIndex={0}
             onPointerDown={handleDividerPointerDown}
             onPointerMove={handleDividerPointerMove}
             onPointerUp={handleDividerPointerUp}
             onPointerCancel={handleDividerPointerUp}
             onDoubleClick={handleDividerDoubleClick}
+            onKeyDown={handleDividerKeyDown}
             className={`shrink-0 touch-none select-none relative z-30 flex items-center justify-center transition-colors group ${
               isMdScreen
                 ? 'w-2 hover:w-2.5 cursor-col-resize h-full bg-raised hover:bg-accent/40 active:bg-accent border-x border-line/60'
-                : 'h-2 hover:h-2.5 cursor-row-resize w-full bg-raised hover:bg-accent/40 active:bg-accent border-y border-line/60'
+                : 'h-2.5 hover:h-3 cursor-row-resize w-full bg-raised hover:bg-accent/40 active:bg-accent border-y border-line/60'
             } ${isDraggingSplit ? 'bg-accent ring-1 ring-accent' : ''}`}
             title="Kéo để chia tỷ lệ (Nhấp đúp: 50/50)"
           >
@@ -1932,14 +2094,15 @@ export const TranslateView: React.FC = () => {
         <div 
           style={{
             width: !isReadingMode && isMdScreen ? `${100 - splitPercent}%` : '100%',
-            height: !isReadingMode && !isMdScreen ? `${100 - splitPercent}%` : '100%',
+            height: '100%',
           }}
           onMouseUp={() => handleTextSelection('vietphrase')}
           onTouchEnd={() => handleTextSelection('vietphrase')}
-          className={`@container/reader flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden transition-colors duration-150 ${readerThemeClasses.bg} ${readerThemeClasses.text}`}
+          data-reader-palette={readerPalette}
+          className={`translation-reading-surface @container/reader flex-1 min-w-0 min-h-0 flex flex-col overflow-hidden transition-colors duration-150 ${readerThemeClasses.bg} ${readerThemeClasses.text}`}
         >
           {/* Reader Action Bar */}
-          <div ref={readerHeaderRef} data-reader-header className={`min-h-12 shrink-0 px-3 py-1.5 ${isMdScreen ? 'border-b-0' : 'border-b'} grid auto-rows-[38px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs transition-colors ${readerThemeClasses.bar}`}>
+          {inputChinese.trim() && <div ref={readerHeaderRef} data-reader-header className={`min-h-12 shrink-0 px-3 py-1.5 ${isMdScreen ? 'border-b-0' : 'border-b'} grid auto-rows-[38px] grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-xs transition-colors ${readerThemeClasses.bar}`}>
             <div className="min-w-0 flex flex-wrap items-center gap-1.5">
               <span className="font-semibold truncate">
                 {viewMode === 'parallel' 
@@ -1963,7 +2126,7 @@ export const TranslateView: React.FC = () => {
               {(isSpeaking || activeReadingParagraphIndex !== null) && (
                 <button
                   onClick={handleStopSpeech}
-                  className="p-1 rounded-md bg-raised hover:bg-rose-900/60 text-rose-400 transition-colors"
+                  className="touch-target grid place-items-center rounded-md bg-raised hover:bg-danger-soft text-danger transition-colors"
                   title="Dừng đọc"
                   aria-label="Dừng đọc"
                 >
@@ -1972,39 +2135,68 @@ export const TranslateView: React.FC = () => {
               )}
 
               {/* Save to library */}
-              <button
+              <IconButton
                 onClick={handleOpenSaveModal}
-                className="p-1.5 rounded-md text-muted hover:text-accent hover:bg-raised transition-colors"
+                className="touch-target grid place-items-center rounded-md text-muted hover:text-accent hover:bg-raised transition-colors"
                 title="Lưu vào Thư viện"
+                aria-label="Lưu vào Thư viện"
               >
                 <BookmarkPlus size={15} />
-              </button>
+              </IconButton>
 
               {/* Reading mode full screen */}
-              <button
+              <IconButton
                 onClick={() => setIsReadingMode(!isReadingMode)}
-                className="p-1.5 text-muted hover:text-accent hover:bg-raised rounded-md transition-colors"
+                className="touch-target grid place-items-center text-muted hover:text-accent hover:bg-raised rounded-md transition-colors"
                 title={isReadingMode ? 'Hiện ô nhập tiếng Trung' : 'Toàn màn hình đọc'}
+                aria-label={isReadingMode ? 'Hiện ô nhập tiếng Trung' : 'Toàn màn hình đọc'}
               >
                 {isReadingMode ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
-              </button>
+              </IconButton>
             </div>
-          </div>
+          </div>}
+
+          {inputChinese.trim() && <div className="reader-title">
+            <p>{activeNovelId ? novelTitle : 'Dịch nhanh'}{currentChapterIndex >= 0 ? ` / Chương ${currentChapterIndex + 1}` : ''}</p>
+            <div className="flex items-start justify-between gap-3">
+              <h2>{detectedHeading ? convertedChapterTitle : chapterTitle && chapterTitle !== 'Vietphrase' ? chapterTitle : 'Bản dịch'}</h2>
+              <div className="reader-title-actions">
+                <button type="button" onClick={() => setIsReadingMode(value => !value)} aria-expanded={!isReadingMode}>{isReadingMode ? 'Bản gốc' : 'Đóng bản gốc'}</button>
+                <button type="button" onClick={() => setShowReadingTools(value => !value)} aria-expanded={showReadingTools}>Công cụ</button>
+              </div>
+            </div>
+          </div>}
 
           {/* Reader Content Body */}
           <div 
             ref={vietphraseScrollRef}
             onScroll={handleVietphraseScroll}
-            className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-4"
+            className="reader-content flex-1 overflow-y-auto space-y-4"
           >
             {(!activeAiTranslation && translation.paragraphs.length === 0) || !inputChinese.trim() ? (
-              <div className="h-full flex flex-col items-center justify-center text-center p-8 text-muted">
-                <FileText size={36} className="mb-2 text-muted stroke-[1.5]" />
-                <p className="text-sm">Chưa có nội dung dịch</p>
-                <p className="text-xs text-muted mt-1 max-w-sm">
-                  Mở tệp (.txt, .docx) hoặc dán văn bản tiếng Trung để bắt đầu dịch.
-                </p>
-              </div>
+              <EmptyState
+                className="h-full"
+                icon={<FileText size={28} />}
+                title="Chưa có nội dung dịch"
+                description="Mở tệp (.txt, .docx) hoặc dán văn bản tiếng Trung để bắt đầu dịch."
+                actions={<>
+                  <Button
+                    variant="primary"
+                    size="lg"
+                    onClick={handleTriggerFileInput}
+                    disabled={isLoadingFile}
+                  >
+                    {isLoadingFile ? 'Đang mở tệp…' : 'Mở tệp'}
+                  </Button>
+                  <Button
+                    size="lg"
+                    onClick={handlePasteClipboard}
+                  >
+                    Dán văn bản
+                  </Button>
+                  <Button size="lg" onClick={() => setIsReadingMode(false)}>Nhập bản gốc</Button>
+                </>}
+              />
             ) : viewMode === 'ai' ? (
               activeAiTranslation ? (
                 <div className={`${fontClass} space-y-4 select-text`} style={{ fontSize: `${readerFontSize}px`, lineHeight: readerLineHeight }}>
@@ -2033,13 +2225,13 @@ export const TranslateView: React.FC = () => {
             ) : currentQuickTranslation && (viewMode === 'vietphrase' || viewMode === 'hanviet') ? (
               <div className={`${fontClass} select-text whitespace-pre-wrap`} style={{ fontSize: `${readerFontSize}px`, lineHeight: readerLineHeight, color: settings.customTextColor || undefined }}>
                 {viewMode === 'vietphrase'
-                  ? currentQuickTranslation.segments.map((segment, index) => <span
+                  ? currentQuickTranslation.segments.filter(segment => segment.sourceEnd > quickTranslationBodyStart).map((segment, index, bodySegments) => <span
                       key={`${segment.sourceStart}-${segment.sourceEnd}-${index}`}
                       data-source-start={segment.sourceStart}
                       data-source-end={segment.sourceEnd}
                       data-source-text={currentQuickTranslation.source.slice(segment.sourceStart, segment.sourceEnd)}
                       className={syncedTokenIds.has(`quick-${index}`) ? 'sync-highlight font-semibold ring-1 ring-accent/80 rounded-xs' : undefined}
-                    >{normalizeReaderSegment(segment.text, index > 0 ? currentQuickTranslation.segments[index - 1].text : '')}</span>)
+                    >{normalizeReaderSegment(segment.text, index > 0 ? bodySegments[index - 1].text : '')}</span>)
                   : translation.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex} id={`p-reader-${paragraphIndex}`} className="mb-4 last:mb-0">
                       {paragraph.tokens.map((tok, tokIdx) => <React.Fragment key={tok.id}>
                         {separatorBeforeHanvietToken(paragraph.tokens, tokIdx)}
@@ -2059,7 +2251,7 @@ export const TranslateView: React.FC = () => {
                         ? isLight 
                           ? 'bg-accent-soft border-accent ring-2 ring-accent' 
                           : isSepia 
-                            ? 'bg-surface border-amber-600 ring-2 ring-amber-300' 
+                            ? 'bg-surface border-warning ring-2 ring-warning/40'
                             : 'bg-accent-soft/40 border-accent ring-2 ring-accent/30'
                         : isLight 
                           ? 'bg-surface border-line' 
@@ -2185,7 +2377,7 @@ export const TranslateView: React.FC = () => {
                           ? isLight 
                             ? 'bg-accent-soft/90 border-l-4 border-accent pl-3 py-1.5 rounded-r-lg ring-1 ring-accent shadow-xs' 
                             : isSepia 
-                              ? 'bg-surface border-l-4 border-amber-700 pl-3 py-1.5 rounded-r-lg ring-1 ring-amber-400/40 shadow-xs' 
+                              ? 'bg-surface border-l-4 border-warning pl-3 py-1.5 rounded-r-lg ring-1 ring-warning/40 shadow-xs'
                               : 'bg-accent-soft/40 border-l-4 border-accent pl-3 py-1.5 rounded-r-lg ring-1 ring-accent/30 shadow-xs'
                           : ''
                       }`}
@@ -2214,6 +2406,11 @@ export const TranslateView: React.FC = () => {
               </div>
             )}
           </div>
+          {inputChinese.trim() && <div className="translation-chapter-footer" role="group" aria-label="Điều hướng chương">
+            <button type="button" onClick={handlePrevChapter} disabled={currentChapterIndex <= 0} aria-label="Chương trước">‹ <span className="hidden sm:inline">Chương trước</span></button>
+            <span>{currentChapterIndex >= 0 ? `${currentChapterIndex + 1} / ${currentNovelChapters.length}` : 'Bản dịch hiện tại'}</span>
+            <button type="button" onClick={handleNextChapter} disabled={currentChapterIndex < 0 || currentChapterIndex >= currentNovelChapters.length - 1} aria-label="Chương sau"><span className="hidden sm:inline">Chương sau</span> ›</button>
+          </div>}
         </div>
       {isMdScreen && !isReadingMode && (
         <div
@@ -2234,7 +2431,7 @@ export const TranslateView: React.FC = () => {
                 <div className="p-1.5 rounded-lg bg-accent-soft/80 border border-accent/60 text-accent">
                   <BookmarkPlus size={16} />
                 </div>
-                <h3 className="font-bold text-sm text-main">
+                <h3 className="font-bold text-base text-main">
                   Lưu Chương Vào Tủ Truyện
                 </h3>
               </div>
@@ -2250,7 +2447,7 @@ export const TranslateView: React.FC = () => {
             </div>
 
             {/* Thông tin đường dẫn lưu trữ cố định theo thiết bị */}
-            <div className="p-2.5 rounded-xl bg-canvas border border-line flex items-start gap-2 text-[11px] text-muted">
+            <div className="p-2.5 rounded-xl bg-canvas border border-line flex items-start gap-2 text-xs text-muted">
               <Folder size={15} className="text-accent shrink-0 mt-0.5" />
               <div className="min-w-0">
                 <span className="text-muted block">Đường dẫn tệp trong bộ nhớ máy:</span>
@@ -2311,8 +2508,8 @@ export const TranslateView: React.FC = () => {
                 /* Form tạo truyện mới trực tiếp tại chỗ */
                 <div className="p-3 rounded-xl bg-canvas/70 border border-line space-y-2.5">
                   <div>
-                    <label className="block text-[11px] text-muted mb-1">
-                      Tên bộ truyện <span className="text-rose-400">*</span>
+                    <label className="block text-xs text-muted mb-1">
+                      Tên bộ truyện <span className="text-danger">*</span>
                     </label>
                     <input
                       type="text"
@@ -2325,7 +2522,7 @@ export const TranslateView: React.FC = () => {
 
                   <div className="grid grid-cols-2 gap-2">
                     <div>
-                      <label className="block text-[11px] text-muted mb-1">
+                      <label className="block text-xs text-muted mb-1">
                         Tác giả
                       </label>
                       <input
@@ -2337,7 +2534,7 @@ export const TranslateView: React.FC = () => {
                       />
                     </div>
                     <div>
-                      <label className="block text-[11px] text-muted mb-1">
+                      <label className="block text-xs text-muted mb-1">
                         Thể loại
                       </label>
                       <select
@@ -2356,7 +2553,7 @@ export const TranslateView: React.FC = () => {
                   </div>
 
                   <div>
-                    <label className="block text-[11px] text-muted mb-1">
+                    <label className="block text-xs text-muted mb-1">
                       Chọn ảnh bìa mẫu
                     </label>
                     <div className="flex items-center gap-2 overflow-x-auto pb-1">
@@ -2387,7 +2584,7 @@ export const TranslateView: React.FC = () => {
 
               <div className="grid grid-cols-12 gap-2">
                 <div className="col-span-5">
-                  <label className="block text-[11px] text-muted mb-1">
+                  <label className="block text-xs text-muted mb-1">
                     Số / Tiền tố
                   </label>
                   <input
@@ -2400,9 +2597,9 @@ export const TranslateView: React.FC = () => {
                 </div>
 
                 <div className="col-span-7">
-                  <label className="block text-[11px] text-muted mb-1 flex items-center justify-between">
+                  <label className="block text-xs text-muted mb-1 flex items-center justify-between">
                     <span>Tên chương</span>
-                    <span className="text-[10px] text-accent font-mono">Tự động bắt</span>
+                    <span className="text-xs text-accent font-mono">Tự động bắt</span>
                   </label>
                   <input
                     type="text"

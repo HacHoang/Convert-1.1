@@ -28,7 +28,7 @@ Application ID hiện là `vn.convert11.app` và chỉ là giá trị tạm cho 
 ## Giới hạn chức năng
 
 - Chuyển đổi văn bản, quản lý từ điển/thư viện, nhập tệp trên thiết bị và xuất EPUB dùng dữ liệu cục bộ.
-- Đăng nhập Google, tải trang truyện qua URL và tải ảnh bìa từ URL cần API Node/Express. Các API này chưa được đóng gói hoặc triển khai cho APK; giao diện sẽ báo rõ khi tính năng cần máy chủ. Có thể dùng HTML đã lưu/dán nội dung để tiếp tục xử lý ngoại tuyến.
+- Đăng nhập Google cần API Node/Express và chưa được đóng gói hoặc triển khai cho APK.
 - Dữ liệu trong APK không đồng bộ với phiên bản web hay thiết bị khác. Gỡ cài đặt app có thể xóa dữ liệu cục bộ.
 
 APK debug được ký bằng debug key và chỉ phù hợp cài thử/sideload. Trước khi phát hành công khai cần chọn applicationId chính thức, tạo và bảo vệ khóa ký phát hành, kiểm tra chính sách/quyền riêng tư, và hoàn tất kiểm thử trên thiết bị thật. Không đưa khóa ký hoặc bí mật vào kho mã nguồn.

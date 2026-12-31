@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Quạ lưu chương"><g id="mascot" transform="translate(14 15) scale(.76)"><g id="crow" fill="#151D22">
+  <path id="raven" d="M96 449c-4-81 28-150 83-189 15-35 11-70 39-105 30-40 85-62 137-51 55 12 92 48 95 91l47-1 12 11-29 10c-9 20-27 35-53 40l-10-21-24-11c-9 26-26 46-49 61l17 10-24 12 15 16-29 8c27 37 39 76 35 113Z"/>
+</g>
+<g id="hermes-wing" fill="#376D72">
+  <path d="M269 132c-35-30-71-47-120-50 42-13 85-11 125 7-25-25-53-40-86-48 56-1 107 19 141 59l-60 32Z"/>
+  <path d="M240 145c41-29 85-36 127-25l-4 14c-38-7-75 2-111 27Z"/>
+</g>
+<path id="flight-wing" d="M125 337c48-19 105-17 158 3l-35 24-21 29-36 9-15 24c-26-20-44-49-51-89Z" fill="#376D72"/>
+<g id="caduceus" fill="none" stroke="#D5B36A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M254 355v75"/>
+  <path d="M248 365c-12-20-27-25-45-23 9 18 24 27 45 29m12-6c12-20 27-25 45-23-9 18-24 27-45 29"/>
+  <path d="M230 382c20-4 45 1 47 14-1 12-25 17-47 12"/>
+</g>
+<circle id="eye" cx="376" cy="177" r="9" fill="#F5F1E8"/></g><g id="fx"><circle cx="386" cy="385" r="77" fill="#F5F1E8" stroke="#151D22" stroke-width="12"/><path d="M365 342h43v77l-21-15-22 15z" fill="#376D72" stroke="#151D22" stroke-width="8" stroke-linejoin="round"/></g></svg>

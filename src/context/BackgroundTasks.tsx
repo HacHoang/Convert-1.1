@@ -40,7 +40,7 @@ export const useBackgroundTasks = () => useContext(Context);
 export function BackgroundTaskIndicator() {
   const { task } = useBackgroundTasks();
   if (!task) return null;
-  return <div role="status" aria-label={`${task.title}: ${task.percent}%. ${task.detail}`} title={`${task.title} — ${task.detail}`} className="relative flex min-w-0 items-center gap-1.5 rounded-md px-1 py-1.5 text-[11px] text-muted">
+  return <div role="status" aria-label={`${task.title}: ${task.percent}%. ${task.detail}`} title={`${task.title} — ${task.detail}`} className="relative flex min-w-0 items-center gap-1.5 rounded-md px-1 py-1.5 text-xs text-muted">
     <Loader2 size={12} className="shrink-0 animate-spin text-accent" />
     <span className="hidden min-w-0 flex-1 truncate @min-[768px]/app:inline">{task.title}</span>
     <span className="shrink-0 tabular-nums text-accent">{Math.round(task.percent)}%</span>

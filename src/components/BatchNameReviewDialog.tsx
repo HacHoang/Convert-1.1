@@ -45,7 +45,7 @@ export function BatchNameReviewDialog({ suggestions, busy, chapterCount, onConfi
         <input aria-label={`Tên tiếng Việt cho ${row.chinese}`} disabled={busy} value={row.vietnamese} onChange={event => setRows(previous => previous.map((value, i) => i === index ? { ...value, vietnamese: event.target.value } : value))} className="min-w-0 flex-1 rounded-lg border border-line bg-canvas px-3 py-2 text-sm" />
         <span className="text-xs text-muted">{row.count} lần · {row.chapterCount} chương</span>
       </div>
-      {row.possibleContinuationOf && <p className="mt-2 text-xs text-amber-500">Có thể là tên {row.possibleContinuationOf} nối với từ trong câu; chỉ chọn nếu đây thực sự là tên đầy đủ.</p>}
+      {row.possibleContinuationOf && <p className="mt-2 text-xs text-warning">Có thể là tên {row.possibleContinuationOf} nối với từ trong câu; chỉ chọn nếu đây thực sự là tên đầy đủ.</p>}
       <p className="mt-2 text-xs text-muted">Gốc: …{row.sourceExample}…</p>
       <p className="mt-1 text-xs text-muted">Bản nháp: …{row.translationExample}…</p>
     </div>)}</div>

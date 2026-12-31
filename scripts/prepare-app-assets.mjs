@@ -9,7 +9,7 @@ const manifest = {
   start_url: '/',
   scope: '/',
   display: 'standalone',
-  background_color: '#111315',
+  background_color: '#F7F2EA',
   theme_color: '#111315',
   icons: sizes.map(size => ({
     src: `assets/icons/icon-${size}.webp`,

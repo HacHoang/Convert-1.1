@@ -5,8 +5,8 @@ import { localReadingDay, summarizeReadingStats, type ReadingStats } from '../ut
 
 const number = (value: number) => value.toLocaleString('vi-VN');
 const duration = (seconds: number) => seconds >= 3600 ? `${(seconds / 3600).toLocaleString('vi-VN', { maximumFractionDigits: 1 })}h` : `${Math.floor(seconds / 60)}p`;
-export function ReadingStatsMetrics({ stats, novels, chapters, expanded }: {
-  stats: ReadingStats; novels: NovelBook[]; chapters: SavedChapter[]; expanded: boolean;
+export function ReadingStatsMetrics({ id = 'drawer-reading-metrics', stats, novels, chapters, expanded }: {
+  id?: string; stats: ReadingStats; novels: NovelBook[]; chapters: SavedChapter[]; expanded: boolean;
 }) {
   const [today, setToday] = useState(localReadingDay);
   const [description, setDescription] = useState('');
@@ -31,15 +31,16 @@ export function ReadingStatsMetrics({ stats, novels, chapters, expanded }: {
     [duration(summary.longestDaySeconds), 'Ngày đọc nhiều nhất', 'Thời gian đọc cao nhất ghi nhận trong một ngày địa phương.'],
     [number(novels.filter(novel => novel.isFavorite).length), 'Truyện yêu thích', 'Số bộ truyện hiện được đánh dấu yêu thích trong Thư viện.'],
   ];
-  return <div id="drawer-reading-metrics" className="max-h-[min(19rem,38dvh)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
+  const visibleMetrics = expanded ? metrics : metrics.slice(0, 3);
+  return <div id={id} className="max-h-[min(19rem,38dvh)] overflow-y-auto overscroll-contain [scrollbar-gutter:stable]">
     <div className="grid grid-cols-3 gap-x-2 gap-y-3 py-1">
-      {metrics.slice(0, expanded ? metrics.length : 6).map(([value, label, explanation]) => <button type="button" key={label} title={explanation} aria-label={`${label}: ${value}. ${explanation}`} aria-pressed={description === explanation} onClick={() => setDescription(previous => previous === explanation ? '' : explanation)} className="min-w-0 rounded-md px-0.5 py-1 text-center transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">
+      {visibleMetrics.map(([value, label, explanation]) => <button data-reading-metric type="button" key={label} title={explanation} aria-label={`${label}: ${value}. ${explanation}`} aria-pressed={description === explanation} onClick={() => setDescription(previous => previous === explanation ? '' : explanation)} className="min-w-0 rounded-md px-0.5 py-1 text-center transition-colors hover:bg-raised focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-accent">
         <div className="text-sm font-semibold tabular-nums leading-5 text-accent">{value}</div>
-        <div className="mt-0.5 text-[10px] leading-4 text-muted">{label}</div>
+        <div className="mt-0.5 text-xs leading-4 text-muted">{label}</div>
       </button>)}
     </div>
-    <div className="min-h-12 pt-2" aria-live="polite">
-      <p role="status" className={`line-clamp-2 rounded-lg p-2 text-[10px] leading-relaxed ${description ? 'bg-raised text-muted' : 'invisible'}`} title={description || undefined}>{description || '\u00a0'}</p>
-    </div>
+    {description && <div className="pt-2" aria-live="polite">
+      <p role="status" className="line-clamp-2 rounded-lg bg-raised p-2 text-xs leading-relaxed text-muted" title={description}>{description}</p>
+    </div>}
   </div>;
 }

@@ -33,3 +33,17 @@ for (const theme of ['light', 'dark', 'sepia']) test(`${theme} has readable body
   }
   assert.ok(contrast(colors.accent, colors['on-accent']) >= 4.5, `${theme}: primary button`);
 });
+
+for (const theme of ['light', 'dark', 'sepia']) test(`${theme} semantic status colors remain readable`, () => {
+  const block = css.match(new RegExp('\\[data-theme="' + theme + '"\\]\\s*\\{([^}]+)'))[1];
+  const colors = Object.fromEntries([...block.matchAll(/--ui-([\w-]+):\s*(#[a-f0-9]{6})/gi)].map(match => [match[1], match[2]]));
+
+  for (const status of ['danger', 'warning', 'success', 'favorite']) {
+    assert.ok(colors[status], `${theme}: ${status} token exists`);
+    assert.ok(colors[`${status}-soft`], `${theme}: ${status}-soft token exists`);
+    assert.ok(contrast(colors[status], colors[`${status}-soft`]) >= 4.5, `${theme}: ${status} on ${status}-soft`);
+  }
+
+  assert.ok(contrast(colors.rating, colors.surface) >= 4.5, `${theme}: rating on surface`);
+  assert.ok(contrast(colors.danger, colors['on-accent']) >= 4.5, `${theme}: destructive button`);
+});

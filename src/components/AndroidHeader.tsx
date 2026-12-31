@@ -9,7 +9,7 @@ import { BackgroundTaskIndicator, useBackgroundTasks } from '../context/Backgrou
  * - Mục dưới cùng là Link Tài Khoản Google (hỗ trợ trạng thái Đăng nhập / Chưa đăng nhập)
  */
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { HelpDialog } from './HelpDialog';
 import { ApiKeyDialog } from './ApiKeyDialog';
@@ -53,7 +53,6 @@ import {
 const tabLabels: Record<AppTab, string> = {
   translate: 'Dịch nhanh',
   batch: 'Dịch nhiều chương',
-  web: 'Truyện từ web',
   library: 'Thư viện',
   dictionary: 'Từ điển',
   settings: 'Cài đặt',
@@ -80,6 +79,11 @@ export const AndroidHeader: React.FC = () => {
   const [isAaMenuOpen, setIsAaMenuOpen] = useState(false);
   const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  useEffect(() => {
+    const openReadingSettings = () => { setIsThemeMenuOpen(false); setIsAaMenuOpen(true); };
+    window.addEventListener('hermes:open-reading-settings', openReadingSettings);
+    return () => window.removeEventListener('hermes:open-reading-settings', openReadingSettings);
+  }, []);
 
   // Popups bên trong Drawer
   const [isGearMenuOpen, setIsGearMenuOpen] = useState(false);
@@ -91,9 +95,6 @@ export const AndroidHeader: React.FC = () => {
   const [guideSection, setGuideSection] = useState<'guide' | 'shortcuts'>('guide');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [brandWidth, setBrandWidth] = useState<number | null>(null);
-  const brandRef = useRef<HTMLDivElement>(null);
-  const quickNavRef = useRef<HTMLDivElement>(null);
 
   const aaMenuRef = useRef<HTMLDivElement>(null);
   const themeMenuRef = useRef<HTMLDivElement>(null);
@@ -102,9 +103,30 @@ export const AndroidHeader: React.FC = () => {
   const gearMenuRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
+  const drawerTriggerRef = useRef<HTMLButtonElement>(null);
+  const drawerCloseRef = useRef<HTMLButtonElement>(null);
+  const restoreDrawerFocusRef = useRef(false);
 
   const background = useBackgroundTasks();
   const showToast = (msg: string, error = false) => background.notify(msg, error);
+
+  const closeDrawer = () => {
+    restoreDrawerFocusRef.current = true;
+    drawerTriggerRef.current?.focus({ preventScroll: true });
+    setIsDrawerOpen(false);
+    window.setTimeout(() => {
+      const trigger = drawerTriggerRef.current;
+      trigger?.focus({ preventScroll: true });
+    }, 0);
+  };
+
+  useLayoutEffect(() => {
+    if (isDrawerOpen) drawerCloseRef.current?.focus();
+    else if (restoreDrawerFocusRef.current) {
+      restoreDrawerFocusRef.current = false;
+      drawerTriggerRef.current?.focus();
+    }
+  }, [isDrawerOpen]);
 
 
   // Đóng popups khi click ra ngoài hoặc bấm Escape
@@ -151,7 +173,7 @@ export const AndroidHeader: React.FC = () => {
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        setIsDrawerOpen(false);
+        if (isDrawerOpen) closeDrawer();
         setIsAaMenuOpen(false);
         setIsThemeMenuOpen(false);
         setIsGearMenuOpen(false);
@@ -168,7 +190,7 @@ export const AndroidHeader: React.FC = () => {
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isAaMenuOpen, isThemeMenuOpen, isGearMenuOpen, isAccountMenuOpen]);
+  }, [isAaMenuOpen, isThemeMenuOpen, isGearMenuOpen, isAccountMenuOpen, isDrawerOpen]);
 
   // Toggle Aa popup
   const toggleAaMenu = () => {
@@ -188,36 +210,9 @@ export const AndroidHeader: React.FC = () => {
     });
   };
 
-  useEffect(() => {
-    // The main content bounds stay the same across tabs, including lazy views.
-    const workspace = document.querySelector<HTMLElement>('#app-frame > main');
-    if (!workspace) return;
-
-    const updateWidth = () => {
-      const workspaceRect = workspace.getBoundingClientRect();
-      const brand = brandRef.current;
-      const quickNav = quickNavRef.current;
-      if (workspaceRect.width < 768 || !brand || !quickNav) {
-        setBrandWidth(null);
-        return;
-      }
-
-      // Align the navigation border with the source pane's 15% minimum.
-      const gap = parseFloat(getComputedStyle(brand.parentElement!).columnGap) || 0;
-      const margin = parseFloat(getComputedStyle(quickNav).marginLeft) || 0;
-      const dividerLeft = workspaceRect.left + workspaceRect.width * 0.15;
-      setBrandWidth(Math.max(0, dividerLeft - brand.getBoundingClientRect().left - gap - margin));
-    };
-
-    const observer = new ResizeObserver(updateWidth);
-    observer.observe(workspace);
-    updateWidth();
-    return () => observer.disconnect();
-  }, []);
-
   const handleSelectNav = (tab: AppTab, _title?: string) => {
     setActiveTab(tab);
-    setIsDrawerOpen(false);
+    closeDrawer();
   };
 
   const handleResetStats = async () => {
@@ -258,15 +253,17 @@ export const AndroidHeader: React.FC = () => {
   ];
 
   return (
-    <header className="shrink-0 bg-surface border-b border-line text-main select-none relative z-40">
+    <header className="shrink-0 bg-surface border-b border-line text-main select-none relative z-[45]">
       {/* Main App Bar */}
       <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2">
         {/* Bên Trái: Nút Menu 3 gạch và tên ứng dụng */}
         <div className="flex min-w-0 items-center gap-2.5">
           {/* Nút Menu 3 gạch mở Navigation Drawer */}
           <button
+            ref={drawerTriggerRef}
+            data-drawer-trigger
             onClick={() => setIsDrawerOpen(true)}
-            className="w-8 h-8 shrink-0 rounded-lg bg-raised hover:bg-hover text-main hover:text-main border border-line transition-all flex items-center justify-center shadow-2xs cursor-pointer group"
+            className="w-8 h-8 shrink-0 rounded-lg bg-raised hover:bg-hover text-main hover:text-main border border-line transition-all flex items-center justify-center shadow-2xs cursor-pointer group @min-[768px]/app:hidden"
             title="Mở menu danh mục điều hướng"
             aria-label="Mở menu"
           >
@@ -274,12 +271,9 @@ export const AndroidHeader: React.FC = () => {
           </button>
 
           {/* Tên ứng dụng có chiều rộng cố định theo mức thu nhỏ nhất của khung Tiếng Trung */}
-          <div 
-            ref={brandRef}
-            style={brandWidth === null ? undefined : { width: brandWidth }}
-            className="flex w-14 @min-[768px]/app:w-auto min-w-0 shrink-0 items-center gap-1.5 select-none"
-          >
-            <h1 className="truncate text-sm font-semibold tracking-tight text-main leading-tight">
+          <div className="flex w-14 @min-[768px]/app:w-auto min-w-0 shrink-0 items-center gap-1.5 select-none">
+            <img src="/assets/brand/hermes-raven-mark.svg" alt="Hermes" className="h-7 w-7 shrink-0 object-contain" />
+            <h1 className="hidden @min-[768px]/app:block truncate text-base font-semibold tracking-tight text-main leading-tight">
               Hermes
             </h1>
           </div>
@@ -287,34 +281,11 @@ export const AndroidHeader: React.FC = () => {
           <div
             data-mobile-section-title
             title={tabLabels[activeTab]}
-            className="flex h-6 min-w-0 items-center border-l border-line pl-3 text-xs font-medium text-muted @min-[768px]/app:hidden"
+            className="flex h-6 min-w-0 items-center border-l border-line pl-3 text-xs font-medium text-muted"
           >
             <span className="truncate">{tabLabels[activeTab]}</span>
           </div>
 
-          {/* Thanh điều hướng nhanh cho PC (Chỉ hiển thị trên PC md:flex) */}
-          <div ref={quickNavRef} className="hidden @min-[768px]/app:flex items-center gap-1 ml-3 pl-3 border-l border-line text-xs">
-            {([
-              ['translate', 'Dịch nhanh'],
-              ['batch', 'Dịch nhiều chương'],
-              ['web', 'Truyện từ web'],
-              ['library', 'Thư viện'],
-            ] as const).map(([tab, label]) => (
-              <button
-                key={tab}
-                type="button"
-                onClick={() => handleSelectNav(tab, label)}
-                aria-current={activeTab === tab ? 'page' : undefined}
-                className={`whitespace-nowrap rounded-md px-2.5 py-1 font-medium transition-colors duration-150 cursor-pointer ${
-                  activeTab === tab
-                    ? 'bg-raised text-accent'
-                    : 'text-muted hover:bg-raised/60 hover:text-main'
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
         </div>
 
         <div data-background-task-slot className="min-w-0 flex-1 max-w-60 has-[[role=progressbar]]:min-w-12"><BackgroundTaskIndicator /></div>
@@ -333,24 +304,82 @@ export const AndroidHeader: React.FC = () => {
             <Type size={18} strokeWidth={1.75} aria-hidden="true" />
           </button>
 
-          {/* Nút Theme Popup: Giao diện */}
-          <button
-            ref={themeBtnRef}
-            aria-expanded={isThemeMenuOpen}
-            aria-controls="theme-popover"
-            onClick={toggleThemeMenu}
-            className={headerControlClass(isThemeMenuOpen)}
-            title="Giao diện"
-            aria-label="Giao diện"
-          >
-            <ThemeIcon size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
+          {/* Nút Theme Popup: Giao diện. Popup được neo vào chính nút này. */}
+          <div className="relative flex shrink-0">
+            <button
+              ref={themeBtnRef}
+              aria-expanded={isThemeMenuOpen}
+              aria-controls="theme-popover"
+              onClick={toggleThemeMenu}
+              className={headerControlClass(isThemeMenuOpen)}
+              title="Giao diện"
+              aria-label="Giao diện"
+            >
+              <ThemeIcon size={18} strokeWidth={1.75} aria-hidden="true" />
+            </button>
+
+            {isThemeMenuOpen && (
+              <div
+                id="theme-popover"
+                ref={themeMenuRef}
+                className="absolute right-0 top-[calc(100%+0.5rem)] z-50 box-border w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-surface p-2.5 text-main shadow-2xl animate-in fade-in zoom-in-95 duration-150 origin-top-right"
+              >
+                <div className="mb-1 flex items-center justify-between border-b border-line/80 px-1.5 pb-2">
+                  <div className="flex items-center gap-2">
+                    <Palette size={14} className="text-accent" />
+                    <span className="text-xs font-semibold text-main">Giao diện</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setIsThemeMenuOpen(false)}
+                    className="rounded-md p-1 text-muted transition-colors hover:text-main"
+                    title="Đóng"
+                    aria-label="Đóng menu giao diện"
+                  >
+                    <X size={14} />
+                  </button>
+                </div>
+
+                <div className="space-y-1">
+                  {themes.map(t => {
+                    const isSelected = settings.theme === t.id;
+                    return (
+                      <button
+                        key={t.id}
+                        aria-pressed={isSelected}
+                        onClick={() => {
+                          updateSettings({ theme: t.id });
+                          setIsThemeMenuOpen(false);
+                        }}
+                        className={`flex min-w-0 w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition-colors cursor-pointer ${
+                          isSelected
+                            ? 'bg-raised/90 border-accent/60 text-main shadow-xs'
+                            : 'bg-surface/60 border-line/80 text-main hover:bg-raised/60 hover:text-main hover:border-line'
+                        }`}
+                        title={t.label}
+                      >
+                        <div className="flex min-w-0 items-center gap-2.5">
+                          <t.icon size={18} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden="true" />
+                          <span className="truncate text-xs font-medium tracking-tight">{t.label}</span>
+                        </div>
+                        <span className="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
+                          {isSelected && <Check size={14} className="text-accent" strokeWidth={2.5} />}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Nút Khung điện thoại / Toàn màn hình */}
           <button
+            data-display-mode-toggle
             onClick={toggleDisplayMode}
             className="p-1.5 rounded-lg text-muted hover:text-main hover:bg-raised transition-colors hidden sm:block border border-transparent hover:border-line"
             title={settings.displayMode === 'mobile_frame' ? 'Toàn màn hình' : 'Khung điện thoại'}
+            aria-label={settings.displayMode === 'mobile_frame' ? 'Chuyển sang toàn màn hình' : 'Chuyển sang khung điện thoại'}
           >
             {settings.displayMode === 'mobile_frame' ? <Monitor size={16} /> : <Smartphone size={16} />}
           </button>
@@ -462,7 +491,7 @@ export const AndroidHeader: React.FC = () => {
           <div className="pt-2 border-t border-line/80">
             <div className="flex items-center justify-between text-xs text-muted mb-1.5">
               <span>Màu chữ đọc truyện:</span>
-              <span className="text-accent font-mono text-[11px]">
+              <span className="text-accent font-mono text-xs">
                 {settings.customTextColor || 'Theo chủ đề'}
               </span>
             </div>
@@ -491,7 +520,7 @@ export const AndroidHeader: React.FC = () => {
 
             {/* Bộ chọn mã màu tùy ý (HTML Color Picker) */}
             <div className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-surface/80 border border-line">
-              <span className="text-[11px] text-muted">Mã màu tùy ý:</span>
+              <span className="text-xs text-muted">Mã màu tùy ý:</span>
               <div className="flex items-center gap-1.5">
                 <input
                   type="color"
@@ -500,13 +529,13 @@ export const AndroidHeader: React.FC = () => {
                   className="w-6 h-6 rounded cursor-pointer border border-line bg-transparent p-0"
                   title="Chọn mã màu tùy chọn"
                 />
-                <span className="text-[11px] font-mono text-main uppercase">
+                <span className="text-xs font-mono text-main uppercase">
                   {settings.customTextColor || 'Mặc định'}
                 </span>
                 {settings.customTextColor && (
                   <button
                     onClick={() => updateSettings({ customTextColor: '' })}
-                    className="p-0.5 text-muted hover:text-rose-400 rounded cursor-pointer"
+                    className="p-0.5 text-muted hover:text-danger rounded cursor-pointer"
                     title="Đặt lại màu chữ mặc định theo chế độ giao diện"
                   >
                     <X size={12} />
@@ -518,69 +547,12 @@ export const AndroidHeader: React.FC = () => {
         </div>
       )}
 
-      {/* POPUP 2: Giao diện */}
-      {isThemeMenuOpen && (
-        <div 
-          id="theme-popover" ref={themeMenuRef}
-          className="absolute right-3 top-full mt-2 w-64 rounded-xl bg-surface/98 backdrop-blur-md border border-line shadow-2xl p-2.5 text-main z-50 animate-in fade-in zoom-in-95 duration-150 space-y-1.5"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-1.5 pb-2 border-b border-line/80 mb-1">
-            <div className="flex items-center gap-2">
-              <Palette size={14} className="text-accent" />
-              <span className="text-xs font-semibold text-main">Giao diện</span>
-            </div>
-            <button
-              onClick={() => setIsThemeMenuOpen(false)}
-              className="p-1 text-muted hover:text-main rounded-md cursor-pointer transition-colors"
-              title="Đóng"
-            >
-              <X size={14} />
-            </button>
-          </div>
-
-          {/* Danh sách 4 chế độ: Sáng (Light), Tối (Dark), Sepia (Retro), Hệ thống (Auto) */}
-          <div className="space-y-1">
-            {themes.map(t => {
-              const isSelected = settings.theme === t.id;
-              return (
-                <button
-                  key={t.id}
-                  aria-pressed={isSelected}
-                  onClick={() => {
-                    updateSettings({ theme: t.id });
-                    setIsThemeMenuOpen(false);
-                  }}
-                  className={`w-full px-2.5 py-2 rounded-lg border flex items-center justify-between transition-all cursor-pointer ${
-                    isSelected 
-                      ? 'bg-raised/90 border-accent/60 text-main shadow-xs' 
-                      : 'bg-surface/60 border-line/80 text-main hover:bg-raised/60 hover:text-main hover:border-line'
-                  }`}
-                  title={t.label}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <t.icon size={18} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden="true" />
-                    <span className="text-xs font-medium tracking-tight">
-                      {t.label}
-                    </span>
-                  </div>
-
-                  {isSelected && (
-                    <Check size={14} className="text-accent shrink-0" strokeWidth={2.5} />
-                  )}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
       {/* NAVIGATION DRAWER: Chuẩn thiết kế Google AI Studio Pattern */}
       {isDrawerOpen && createPortal(
-        <div data-navigation-overlay className="absolute inset-0 z-50 flex">
+        <div data-navigation-overlay role="dialog" aria-modal="true" aria-label="Menu phụ" className="absolute inset-0 z-50 flex">
           {/* Overlay nền mờ */}
           <div 
-            onClick={() => setIsDrawerOpen(false)}
+            onClick={closeDrawer}
             className="absolute inset-0 bg-black/55"
           />
 
@@ -588,20 +560,20 @@ export const AndroidHeader: React.FC = () => {
           <div className="studio-drawer relative w-72 max-w-[90%] h-full bg-surface border-r border-line flex flex-col justify-between z-10 text-main overflow-hidden font-ui">
             
             {/* VÙNG CUỘN NỘI DUNG CHÍNH (DRAWER SCROLLABLE BODY) */}
-            <div role="navigation" aria-label="Điều hướng chính" className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-5 scrollbar-thin scrollbar-thumb-neutral-800">
+            <div role="navigation" aria-label="Menu phụ" className="flex-1 min-h-0 overflow-y-auto px-3 py-4 space-y-5 scrollbar-thin scrollbar-thumb-neutral-800">
               
               {/* Drawer Top Header: Logo + Toggle Collapse Icon */}
               <div className="flex items-center justify-between pb-3.5 border-b border-line/80">
                 <div 
                   className="flex items-center gap-2.5 select-none"
                 >
-                  <img src="/assets/icons/icon-192.webp" alt="" className="h-10 w-10 shrink-0 rounded-full object-cover ring-1 ring-line" />
+                  <img src="/assets/brand/hermes-raven-mark.svg" alt="" className="h-10 w-10 shrink-0 object-contain" />
                   <div>
                     <div className="flex items-center gap-1.5">
                       <h2 className="text-base font-bold text-main tracking-tight">
                         Hermes
                       </h2>
-                      <span className="text-[10px] text-muted font-normal">
+                      <span className="text-xs text-muted font-normal">
                         1.2
                       </span>
                     </div>
@@ -609,7 +581,9 @@ export const AndroidHeader: React.FC = () => {
                 </div>
 
                 <button
-                  onClick={() => setIsDrawerOpen(false)}
+                  ref={drawerCloseRef}
+                  data-drawer-close
+                  onClick={closeDrawer}
                   className="p-1.5 text-muted hover:text-main hover:bg-raised rounded-lg transition-colors cursor-pointer"
                   title="Đóng menu"
                   aria-label="Đóng menu"
@@ -619,7 +593,7 @@ export const AndroidHeader: React.FC = () => {
               </div>
 
               {/* NHÓM 1: Dịch / KHÁM PHÁ */}
-              <div className="space-y-1">
+              <div data-primary-drawer-nav className="hidden">
                 <div data-nav-section className="px-3 text-muted uppercase">
                   Dịch
                 </div>
@@ -661,12 +635,8 @@ export const AndroidHeader: React.FC = () => {
                 </button>
               </div>
 
-              <button onClick={() => handleSelectNav('web')} className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm ${activeTab === 'web' ? 'bg-surface text-accent' : 'text-main hover:bg-raised/70'}`}>
-                <Files size={17} />Truyện từ web
-              </button>
-
               {/* NHÓM 2: Dữ liệu / TỦ TRUYỆN & DỮ LIỆU */}
-              <div className="space-y-1">
+              <div data-primary-drawer-nav className="hidden">
                 <div data-nav-section className="px-3 text-muted uppercase">
                   Dữ liệu
                 </div>
@@ -744,7 +714,7 @@ export const AndroidHeader: React.FC = () => {
               <div data-drawer-stats className="rounded-xl border border-line/90 p-2.5 relative">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-main">
+                    <span className="text-xs font-bold uppercase tracking-wider text-main">
                       Thống kê
                     </span>
                   </div>
@@ -771,7 +741,7 @@ export const AndroidHeader: React.FC = () => {
                       >
                         <button
                           onClick={handleResetStats}
-                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer text-left"
+                          className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-danger hover:bg-danger-soft transition-colors cursor-pointer text-left"
                         >
                           <Trash2 size={13} className="shrink-0" />
                           <span>Xóa thống kê</span>
@@ -792,7 +762,7 @@ export const AndroidHeader: React.FC = () => {
                   <div className="flex min-w-0 items-center justify-between gap-2 pb-1.5 border-b border-line">
                     <span className="min-w-0 truncate font-semibold text-main">Thông báo ({background.notifications.length})</span>
                     <div className="flex items-center gap-2">
-                      {background.notifications.length > 0 && <button type="button" onClick={background.clearNotifications} className="text-[11px] text-muted hover:text-main">Xóa hết</button>}
+                      {background.notifications.length > 0 && <button type="button" onClick={background.clearNotifications} className="text-xs text-muted hover:text-main">Xóa hết</button>}
                       <button aria-label="Đóng thông báo" onClick={() => setIsNotificationsOpen(false)} className="text-muted hover:text-main"><X size={13} /></button>
                     </div>
                   </div>
@@ -800,17 +770,17 @@ export const AndroidHeader: React.FC = () => {
                     const Icon = notification.error ? AlertCircle : CheckCircle2;
                     return <div key={notification.id} className="flex items-start gap-2.5 rounded-xl border border-line/70 bg-raised/40 p-2.5">
                       <Icon size={15} className={`mt-0.5 shrink-0 ${notification.error ? 'text-danger' : 'text-accent'}`} />
-                      <div className="min-w-0 flex-1"><p className="break-words leading-relaxed text-main">{notification.text}</p><time className="mt-1 block text-[10px] text-muted">{new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(notification.createdAt)}</time></div>
+                      <div className="min-w-0 flex-1"><p className="break-words leading-relaxed text-main">{notification.text}</p><time className="mt-1 block text-xs text-muted">{new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit' }).format(notification.createdAt)}</time></div>
                     </div>;
                   })}
                 </div>
               )}
 
-              <div data-drawer-utilities className="grid grid-cols-4 gap-1.5">
+              <div data-drawer-utilities className="grid grid-cols-4 gap-1.5" aria-label="Tiện ích">
                 {/* 1. Nút Thông báo */}
                 <button
                   onClick={() => { setIsNotificationsOpen(prev => !prev); setIsSearchOpen(false); }}
-                  className={`relative h-9 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                  className={`relative min-h-[44px] rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
                     isNotificationsOpen 
                       ? 'bg-raised border-line text-main shadow-xs' 
                       : 'bg-surface border-line text-muted hover:text-main hover:bg-raised'
@@ -827,7 +797,7 @@ export const AndroidHeader: React.FC = () => {
                 {/* 2. NÚT CÀI ĐẶT (Được đặt trực tiếp trên phần tài khoản) */}
                 <button
                   onClick={() => handleSelectNav('settings', 'Cài đặt')}
-                  className={`h-9 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                  className={`min-h-[44px] rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
                     activeTab === 'settings'
                       ? 'bg-accent/90 border-accent text-main shadow-xs'
                       : 'bg-surface border-line text-muted hover:text-main hover:bg-raised'
@@ -841,7 +811,7 @@ export const AndroidHeader: React.FC = () => {
                 {/* 3. Nút Tìm kiếm nhanh */}
                 <button
                   onClick={() => { setIsSearchOpen(prev => !prev); setIsNotificationsOpen(false); }}
-                  className={`h-9 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                  className={`min-h-[44px] rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
                     isSearchOpen
                       ? 'bg-raised border-line text-main shadow-xs'
                       : 'bg-surface border-line text-muted hover:text-main hover:bg-raised'
@@ -860,7 +830,7 @@ export const AndroidHeader: React.FC = () => {
                     setIsApiKeyDialogOpen(true);
                     setIsDrawerOpen(false);
                   }}
-                  className={`h-9 rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
+                  className={`min-h-[44px] rounded-xl flex items-center justify-center border transition-all cursor-pointer ${
                     isApiKeyDialogOpen
                       ? 'bg-raised border-line text-main shadow-xs'
                       : 'bg-surface border-line text-muted hover:text-main hover:bg-raised'
@@ -895,7 +865,7 @@ export const AndroidHeader: React.FC = () => {
                     </button>
                   </div>
                   {searchQuery.trim() && (
-                    <div className="text-[11px] text-muted pt-1 border-t border-line flex justify-between items-center">
+                    <div className="text-xs text-muted pt-1 border-t border-line flex justify-between items-center">
                       <span>Khớp {novelsList.filter(n => n.title.toLowerCase().includes(searchQuery.toLowerCase())).length} bộ truyện</span>
                       <button
                         onClick={() => {
@@ -931,7 +901,7 @@ export const AndroidHeader: React.FC = () => {
                         <div className="text-xs font-semibold text-main group-hover:text-main truncate">
                           {googleAccount.email}
                         </div>
-                        <div className="text-[10px] text-muted leading-tight">
+                        <div className="text-xs text-muted leading-tight">
                           Tài khoản Google
                         </div>
                       </div>
@@ -940,7 +910,7 @@ export const AndroidHeader: React.FC = () => {
                     <ChevronRight size={14} className="text-muted group-hover:text-main shrink-0 ml-1" />
                   </div>
                 ) : (
-                  <GoogleSignInButton onCredential={async (credential, csrf) => {
+                  <GoogleSignInButton compact onCredential={async (credential, csrf) => {
                     await loginWithGoogle(credential, csrf);
                     showToast('Đã đăng nhập với Google.');
                   }} />
@@ -959,7 +929,7 @@ export const AndroidHeader: React.FC = () => {
                         </div>
                         <div className="min-w-0 text-left">
                           <div className="text-xs font-semibold text-main truncate">{googleAccount.name}</div>
-                          <div className="text-[10px] text-muted truncate">{googleAccount.email}</div>
+                          <div className="text-xs text-muted truncate">{googleAccount.email}</div>
                         </div>
                       </div>
                       <button onClick={() => setIsAccountMenuOpen(false)} className="text-muted hover:text-main p-1">
@@ -971,7 +941,7 @@ export const AndroidHeader: React.FC = () => {
 
                       <button
                         onClick={handleLogout}
-                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-rose-400 hover:bg-rose-500/10 hover:text-rose-300 transition-colors cursor-pointer text-left"
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-xs font-medium text-danger hover:bg-danger-soft transition-colors cursor-pointer text-left"
                       >
                         <LogOut size={13} className="shrink-0" />
                         <span>Đăng xuất tài khoản</span>

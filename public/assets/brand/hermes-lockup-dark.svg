@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 260" role="img" aria-label="Hermes — logo ngang dark"><g transform="translate(28 6) scale(.42)"><g id="crow" fill="#F5F1E8">
+  <path id="raven" d="M96 449c-4-81 28-150 83-189 15-35 11-70 39-105 30-40 85-62 137-51 55 12 92 48 95 91l47-1 12 11-29 10c-9 20-27 35-53 40l-10-21-24-11c-9 26-26 46-49 61l17 10-24 12 15 16-29 8c27 37 39 76 35 113Z"/>
+</g>
+<g id="hermes-wing" fill="#89B9B8">
+  <path d="M269 132c-35-30-71-47-120-50 42-13 85-11 125 7-25-25-53-40-86-48 56-1 107 19 141 59l-60 32Z"/>
+  <path d="M240 145c41-29 85-36 127-25l-4 14c-38-7-75 2-111 27Z"/>
+</g>
+<path id="flight-wing" d="M125 337c48-19 105-17 158 3l-35 24-21 29-36 9-15 24c-26-20-44-49-51-89Z" fill="#89B9B8"/>
+<g id="caduceus" fill="none" stroke="#D5B36A" stroke-width="8" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M254 355v75"/>
+  <path d="M248 365c-12-20-27-25-45-23 9 18 24 27 45 29m12-6c12-20 27-25 45-23-9 18-24 27-45 29"/>
+  <path d="M230 382c20-4 45 1 47 14-1 12-25 17-47 12"/>
+</g>
+<circle id="eye" cx="376" cy="177" r="9" fill="#151D22"/></g><text x="250" y="213" fill="#F5F1E8" font-family="Segoe UI, Arial, sans-serif" font-size="142" font-weight="750" letter-spacing="9">HERMES</text></svg>

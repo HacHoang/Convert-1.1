@@ -123,7 +123,7 @@ export function parseChapterHeader(title: string): { prefix: string; name: strin
 }
 
 export type AppTheme = 'light' | 'dark' | 'sepia' | 'system';
-export type AppTab = 'translate' | 'batch' | 'web' | 'library' | 'dictionary' | 'settings';
+export type AppTab = 'translate' | 'batch' | 'library' | 'dictionary' | 'settings';
 
 export interface AppSettings {
   translationStyle?: TranslationStyle;

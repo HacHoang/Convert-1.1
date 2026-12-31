@@ -7,6 +7,7 @@ import React, { useState, useEffect } from 'react';
 import { useApp } from '../../context/AppContext';
 import { useBackgroundTasks } from '../../context/BackgroundTasks';
 import { speechService } from '../../utils/speechEngine';
+import { Button, Panel, Select, Toggle, buttonClassName } from '../ui/primitives';
 import { 
   Volume2, 
   HardDrive, 
@@ -79,7 +80,7 @@ export const SettingsView: React.FC = () => {
   return (
     <div className="flex-1 overflow-y-auto bg-surface text-main p-4 sm:p-6 space-y-5 max-w-4xl mx-auto w-full">
       {/* Quy tắc dịch & Engine */}
-      <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line/80 space-y-3">
+      <Panel className="p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 text-main font-medium text-xs tracking-wide uppercase">
           <Sparkles size={15} className="text-accent" />
           <span>Quy tắc dịch thuật</span>
@@ -87,80 +88,77 @@ export const SettingsView: React.FC = () => {
 
         <div className="block py-2 border-b border-line/60">
           <span className="text-xs font-medium text-main block mb-1">Lõi dịch Quick Translator</span>
-          <span className="text-[11px] text-muted block">
+          <span className="text-xs text-muted block">
             Hermes dùng duy nhất thuật toán đã port từ TranslatorEngine 1.4; không cần DLL/.NET khi chạy.
           </span>
         </div>
             <label className="block py-2 border-b border-line/60">
               <span className="text-xs font-medium text-main block mb-1.5">Thuật toán dịch</span>
-              <select
+              <Select
+                fullWidth
                 value={settings.quickTranslationAlgorithm}
                 onChange={event => updateSettings({ quickTranslationAlgorithm: Number(event.target.value) as 0 | 1 | 2 })}
-                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-main"
               >
                 <option value={0}>Ưu tiên cụm VietPhrase dài</option>
                 <option value={1}>Dịch từ trái sang phải</option>
                 <option value={2}>Ưu tiên cụm VietPhrase dài (từ 4 chữ)</option>
-              </select>
+              </Select>
             </label>
             <label className="block py-2 border-b border-line/60">
               <span className="text-xs font-medium text-main block mb-1.5">Hiển thị VietPhrase một nghĩa</span>
-              <select
+              <Select
+                fullWidth
                 value={settings.quickVietphraseWrapType}
                 onChange={event => updateSettings({ quickVietphraseWrapType: Number(event.target.value) as 0 | 1 | 2 | 3 })}
-                className="w-full rounded-lg border border-line bg-canvas px-3 py-2 text-xs text-main"
               >
                 <option value={0}>Không dùng [...]</option>
                 <option value={1}>Luôn dùng [...] (cả Hán Việt)</option>
                 <option value={2}>Luôn dùng [...] (trừ Hán Việt)</option>
                 <option value={3}>Chỉ dùng [...] nếu có hơn một nghĩa</option>
-              </select>
+              </Select>
             </label>
 
-        <div className="flex items-center justify-between py-2 border-b border-line/60">
+        <label htmlFor="settings-prioritize-names" className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-2 border-b border-line/60">
           <div>
             <span className="text-xs font-medium text-main block">Ưu tiên Tệp Name trước Vietphrase</span>
-            <span className="text-[11px] text-muted">Giữ chuẩn tên nhân vật, môn phái và địa danh</span>
+            <span id="settings-prioritize-names-help" className="text-xs text-muted">Giữ chuẩn tên nhân vật, môn phái và địa danh</span>
           </div>
-          <input
-            type="checkbox"
+          <Toggle
+            id="settings-prioritize-names"
+            aria-describedby="settings-prioritize-names-help"
             checked={settings.prioritizeNames}
             onChange={(e) => updateSettings({ prioritizeNames: e.target.checked })}
-            className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
           />
-        </div>
+        </label>
 
-        <div className="flex items-center justify-between py-2">
+        <label htmlFor="settings-capitalize-sentences" className="flex min-h-11 cursor-pointer items-center justify-between gap-4 py-2">
           <div>
             <span className="text-xs font-medium text-main block">Tự động viết hoa đầu câu và đầu dòng</span>
-            <span className="text-[11px] text-muted">Bỏ qua dấu, số và ký hiệu để viết hoa chữ cái đầu tiên</span>
+            <span id="settings-capitalize-sentences-help" className="text-xs text-muted">Bỏ qua dấu, số và ký hiệu để viết hoa chữ cái đầu tiên</span>
           </div>
-          <input
-            type="checkbox"
+          <Toggle
+            id="settings-capitalize-sentences"
+            aria-describedby="settings-capitalize-sentences-help"
             checked={settings.capitalizeSentences}
             onChange={(e) => updateSettings({ capitalizeSentences: e.target.checked })}
-            className="w-4 h-4 accent-cyan-500 rounded cursor-pointer"
           />
-        </div>
-      </div>
+        </label>
+      </Panel>
 
       {/* Cài đặt Text-To-Speech */}
-      <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line/80 space-y-3">
+      <Panel className="p-4 sm:p-5 space-y-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2 text-main font-medium text-xs tracking-wide uppercase">
             <Volume2 size={15} className="text-accent" />
             <span>Giọng đọc Text-To-Speech (TTS)</span>
           </div>
-          <button
+          <Button
             onClick={handleTestTTS}
-            className={`px-3 py-1.5 text-xs rounded-lg font-medium transition-colors ${
-              testSpeechPlaying
-                ? 'bg-amber-600 text-main'
-                : 'bg-raised hover:bg-hover text-main'
-            }`}
+            size="sm"
+            variant={testSpeechPlaying ? 'danger' : 'secondary'}
           >
             {testSpeechPlaying ? 'Dừng đọc' : 'Thử giọng đọc'}
-          </button>
+          </Button>
         </div>
 
         <div className="pt-1">
@@ -182,10 +180,10 @@ export const SettingsView: React.FC = () => {
           </div>
 
         </div>
-      </div>
+      </Panel>
 
       {/* Sao lưu và quản lý dữ liệu */}
-      <div className="p-4 sm:p-5 rounded-xl bg-surface border border-line/80 space-y-3">
+      <Panel className="p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 text-main font-medium text-xs tracking-wide uppercase">
           <HardDrive size={15} className="text-accent" />
           <span>Sao lưu &amp; Dữ liệu</span>
@@ -203,13 +201,13 @@ export const SettingsView: React.FC = () => {
           <button
             disabled={backupBusy}
             onClick={() => background.run('Xuất bản sao lưu', handleExportFullBackup)}
-            className="flex items-center gap-1.5 px-3 py-2 bg-raised/90 hover:bg-hover/90 text-main border border-line/70 rounded-lg text-xs font-medium transition-colors"
+            className={buttonClassName({ size: 'sm' })}
           >
             <Download size={14} />
             <span>Sao lưu dữ liệu (.JSON)</span>
           </button>
 
-          <label className="flex items-center gap-1.5 px-3 py-2 bg-raised/90 hover:bg-hover/90 text-main border border-line/70 rounded-lg text-xs font-medium transition-colors cursor-pointer">
+          <label className={buttonClassName({ size: 'sm' })}>
             <Upload size={14} />
             <span>Khôi phục dữ liệu</span>
             <input
@@ -230,14 +228,14 @@ export const SettingsView: React.FC = () => {
                 });
               }
             }}
-            className="flex items-center gap-1.5 px-3 py-2 text-rose-400 hover:bg-rose-950/30 rounded-lg text-xs font-medium transition-colors ml-auto border border-rose-900/40"
+            className={buttonClassName({ size: 'sm', variant: 'danger', className: 'ml-auto' })}
           >
             <RotateCcw size={14} />
             <span>Đặt lại từ điển</span>
           </button>
         </div>
 
-      </div>
+      </Panel>
     </div>
   );
 };

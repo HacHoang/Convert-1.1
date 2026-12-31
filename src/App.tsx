@@ -16,7 +16,7 @@ const DictionaryView = React.lazy(() => import('./components/views/DictionaryVie
 const SettingsView = React.lazy(() => import('./components/views/SettingsView').then(module => ({ default: module.SettingsView })));
 import { BackgroundTasks } from './context/BackgroundTasks';
 import { WordInspectModal } from './components/WordInspectModal';
-const WebImportView = React.lazy(() => import('./components/views/WebImportView').then(module => ({ default: module.WebImportView })));
+import { PrimaryNavigation } from './components/PrimaryNavigation';
 
 const MainLayout: React.FC = () => {
   const { activeTab, settings } = useApp();
@@ -35,25 +35,30 @@ const MainLayout: React.FC = () => {
       {/* Container: either mobile frame or full responsive */}
       <div 
         id="app-frame"
-        className={`@container/app relative isolate w-full flex flex-col h-screen overflow-hidden ${
+        className={`@container/app relative isolate w-full flex flex-col h-screen overflow-hidden ${activeTab === 'translate' ? 'reading-first-active' : ''} ${
           isMobileFrame 
             ? 'max-w-md max-h-[92vh] rounded-3xl border border-neutral-700/80 overflow-hidden my-auto'
-            : 'max-w-6xl mx-auto border-x border-neutral-800/60'
+            : 'max-w-[1600px] mx-auto border-x border-neutral-800/60'
         }`}
       >
         {/* Top App Bar & Simulated Android Status Bar (Tích hợp Menu 3 gạch Side Drawer) */}
         <BackgroundTasks>
-          <AndroidHeader />
+          <div className="flex min-h-0 flex-1">
+            <PrimaryNavigation variant="desktop" />
+            <div className="flex min-w-0 flex-1 flex-col">
+              <AndroidHeader />
+              <PrimaryNavigation variant="mobile" />
 
-          {/* Tab View Container - Tràn toàn bộ chiều cao màn hình */}
-          <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
-            {mountedTabs.current.has('translate') && <div className={activeTab === 'translate' ? 'flex min-h-0 flex-1' : 'hidden'}><TranslateView /></div>}
-            {mountedTabs.current.has('batch') && <div className={activeTab === 'batch' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><BatchTranslateView /></React.Suspense></div>}
-            {mountedTabs.current.has('web') && <div className={activeTab === 'web' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4 text-sm text-muted">Đang mở Truyện từ web…</div>}><WebImportView /></React.Suspense></div>}
-            {mountedTabs.current.has('library') && <div className={activeTab === 'library' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><LibraryView /></React.Suspense></div>}
-            {mountedTabs.current.has('dictionary') && <div className={activeTab === 'dictionary' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><DictionaryView /></React.Suspense></div>}
-            {mountedTabs.current.has('settings') && <div className={activeTab === 'settings' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><SettingsView /></React.Suspense></div>}
-          </main>
+              {/* Tab View Container - Tràn toàn bộ chiều cao màn hình */}
+              <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
+                {mountedTabs.current.has('translate') && <div className={activeTab === 'translate' ? 'flex min-h-0 flex-1' : 'hidden'}><TranslateView /></div>}
+                {mountedTabs.current.has('batch') && <div className={activeTab === 'batch' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><BatchTranslateView /></React.Suspense></div>}
+                {mountedTabs.current.has('library') && <div className={activeTab === 'library' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><LibraryView /></React.Suspense></div>}
+                {mountedTabs.current.has('dictionary') && <div className={activeTab === 'dictionary' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><DictionaryView /></React.Suspense></div>}
+                {mountedTabs.current.has('settings') && <div className={activeTab === 'settings' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><SettingsView /></React.Suspense></div>}
+              </main>
+            </div>
+          </div>
           <WordInspectModal />
         </BackgroundTasks>
       </div>

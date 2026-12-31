@@ -15,7 +15,7 @@ function GuideContent({ text }: { text: string }) {
     {text.split(/\n\s*\n/).map((block, index) => {
       const lines = block.split('\n');
       if (lines.every(line => /^\d+\. /.test(line))) {
-        return <ol key={index} className="space-y-3">{lines.map((line, step) => <li key={step} className="flex items-start gap-3"><span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-[11px] font-medium text-accent">{step + 1}</span><span><span className="sr-only">Bước {step + 1}: </span>{line.replace(/^\d+\. /, '')}</span></li>)}</ol>;
+        return <ol key={index} className="space-y-3">{lines.map((line, step) => <li key={step} className="flex items-start gap-3"><span aria-hidden="true" className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-line bg-canvas text-xs font-medium text-accent">{step + 1}</span><span><span className="sr-only">Bước {step + 1}: </span>{line.replace(/^\d+\. /, '')}</span></li>)}</ol>;
       }
       if (lines.every(line => line.startsWith('- '))) {
         return <ul key={index} className="list-disc space-y-2 pl-4 marker:text-subtle">{lines.map((line, item) => <li key={item}>{line.slice(2)}</li>)}</ul>;
@@ -104,14 +104,14 @@ export function HelpDialog({ onClose, initialSection = 'guide' }: { onClose: () 
           </nav>
           <div ref={contentRef} className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain p-5 @min-[640px]/help:p-7" tabIndex={0} aria-label="Nội dung hướng dẫn">
             {selected ? <article aria-labelledby="guide-topic-title">
-              <p className="mb-2 text-[11px] text-subtle">HƯỚNG DẪN · {String(selectedIndex + 1).padStart(2, '0')} / {topics.length}</p>
+              <p className="mb-2 text-xs text-subtle">HƯỚNG DẪN · {String(selectedIndex + 1).padStart(2, '0')} / {topics.length}</p>
               <h3 id="guide-topic-title" className="mb-5 text-lg font-semibold tracking-tight">{selected.title}</h3>
               <GuideContent text={selected.body} />
               {!query && <div className="mt-8 flex items-center justify-between gap-3 border-t border-line pt-4">
                 <button type="button" disabled={selectedIndex <= 0} onClick={() => selectTopic(topics[selectedIndex - 1].id)} className="flex items-center gap-1.5 rounded-lg p-2 text-xs text-muted hover:bg-raised"><ArrowLeft size={14} />Trước</button>
                 <button type="button" disabled={selectedIndex >= topics.length - 1} onClick={() => selectTopic(topics[selectedIndex + 1].id)} className="flex items-center gap-1.5 rounded-lg p-2 text-xs text-accent hover:bg-raised">Tiếp theo<ArrowRight size={14} /></button>
               </div>}
-            </article> : <div role="status" className="py-12 text-center"><Search size={24} className="mx-auto mb-3 text-subtle" /><h3 className="text-sm font-medium">Chưa tìm thấy hướng dẫn</h3><p className="mt-2 text-xs text-muted">Thử từ khóa khác như “thư viện”, “giọng đọc” hoặc “sao lưu”.</p><button type="button" onClick={() => setQuery('')} className="mt-4 rounded-lg bg-raised px-3 py-2 text-xs text-accent">Xem tất cả chủ đề</button></div>}
+            </article> : <div role="status" className="py-12 text-center"><Search size={24} className="mx-auto mb-3 text-subtle" /><h3 className="text-base font-medium">Chưa tìm thấy hướng dẫn</h3><p className="mt-2 text-xs text-muted">Thử từ khóa khác như “thư viện”, “giọng đọc” hoặc “sao lưu”.</p><button type="button" onClick={() => setQuery('')} className="mt-4 rounded-lg bg-raised px-3 py-2 text-xs text-accent">Xem tất cả chủ đề</button></div>}
           </div>
         </div>
       </div>

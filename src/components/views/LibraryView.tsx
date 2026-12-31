@@ -6,6 +6,7 @@ import { readConvertPreference } from '../../utils/legacyCompatibility';
 import { useBackgroundTasks } from '../../context/BackgroundTasks';
 import { capitalizeLineStarts } from '../../utils/vietnameseTypography';
 import { libraryPageAfterSwipe, type LibraryNovelPage } from '../../utils/libraryPageNavigation';
+import { Button, EmptyState, IconButton, Toolbar } from '../ui/primitives';
 /**
  * Tab Tủ Truyện & Quản Lý Tiểu Thuyết (Library View)
  * Hỗ trợ thêm mới truyện, chỉnh sửa thông tin (tên, tác giả, ảnh bìa, tóm tắt),
@@ -523,9 +524,18 @@ export const LibraryView: React.FC = () => {
   };
 
   const readerBook = novelsList.find(book => book.id === readerBookId);
-  if (readerBook) return <React.Suspense fallback={<p className="p-6">Đang mở chế độ đọc…</p>}><LibraryReader
-    book={readerBook} chapters={savedChapters.filter(chapter => chapterBelongsToNovel(chapter, readerBook))}
-    initialChapterId={readerChapterId} onClose={() => setReaderBookId(null)} onEdit={handleEditChapter} /></React.Suspense>;
+  if (readerBook) return createPortal(
+    <React.Suspense fallback={<p className="absolute inset-0 z-50 bg-canvas p-6">Đang mở chế độ đọc…</p>}>
+      <LibraryReader
+        book={readerBook}
+        chapters={savedChapters.filter(chapter => chapterBelongsToNovel(chapter, readerBook))}
+        initialChapterId={readerChapterId}
+        onClose={() => setReaderBookId(null)}
+        onEdit={handleEditChapter}
+      />
+    </React.Suspense>,
+    document.getElementById('app-frame') || document.body,
+  );
 
   return (
     <div ref={libraryRef} className={`@container/library flex-1 min-w-0 flex flex-col h-full overflow-hidden ${
@@ -533,11 +543,11 @@ export const LibraryView: React.FC = () => {
     }`}>
       {editingChapter && <EditLibraryChapterDialog chapter={editingChapter} onClose={() => setEditingChapter(null)} onSave={updates => updateSavedChapter(editingChapter.id, updates)} />}
       {/* Top Header: Subtabs & Integrated Toolbar */}
-      {!selectedNovelId && <div className={`shrink-0 p-2.5 sm:p-3 border-b flex items-center justify-between flex-wrap gap-2 transition-colors ${
+      {!selectedNovelId && <div data-library-toolbar className={`shrink-0 border-b flex flex-nowrap items-center gap-1 overflow-visible p-1.5 transition-colors ${
         isLight ? 'bg-surface border-line' : isSepia ? 'bg-surface border-line' : 'bg-surface border-line'
       }`}>
         {/* Subtab Toggle: Tất cả vs Yêu thích */}
-        <div className={`flex items-center p-0.5 rounded-lg border text-xs ${
+        <div className={`flex shrink-0 items-center p-0.5 rounded-lg border text-xs ${
           isLight ? 'bg-raised border-line' : isSepia ? 'bg-surface border-line' : 'bg-canvas border-line'
         }`}>
           <button
@@ -545,14 +555,17 @@ export const LibraryView: React.FC = () => {
               setActiveSubView('all');
               setSelectedNovelId(null);
             }}
-            className={`px-3 py-1.5 rounded-md font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
+            aria-label={`Tất cả ${novelsList.length} truyện`}
+            title={`Tất cả (${novelsList.length})`}
+            className={`flex h-10 min-w-10 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors cursor-pointer @min-[640px]/library:px-3 ${
               activeSubView === 'all' && !selectedNovelId
                 ? 'bg-accent text-main shadow-xs'
                 : isLight ? 'text-muted hover:text-main' : isSepia ? 'text-main hover:text-main' : 'text-muted hover:text-main'
             }`}
           >
             <Book size={14} />
-            <span>Tất cả ({novelsList.length})</span>
+            <span className="@min-[640px]/library:hidden">{novelsList.length}</span>
+            <span className="hidden @min-[640px]/library:inline">Tất cả ({novelsList.length})</span>
           </button>
 
           <button
@@ -560,21 +573,24 @@ export const LibraryView: React.FC = () => {
               setActiveSubView('favorites');
               setSelectedNovelId(null);
             }}
-            className={`px-3 py-1.5 rounded-md font-semibold transition-colors flex items-center gap-1.5 cursor-pointer ${
+            aria-label={`Yêu thích ${favoriteCount} truyện`}
+            title={`Yêu thích (${favoriteCount})`}
+            className={`flex h-10 min-w-10 items-center justify-center gap-1 rounded-md px-2 font-semibold transition-colors cursor-pointer @min-[640px]/library:px-3 ${
               activeSubView === 'favorites' && !selectedNovelId
-                ? 'bg-rose-600 text-main shadow-xs'
+                ? 'bg-favorite text-on-accent shadow-xs'
                 : isLight ? 'text-muted hover:text-main' : isSepia ? 'text-main hover:text-main' : 'text-muted hover:text-main'
             }`}
           >
-            <Heart size={14} className={activeSubView === 'favorites' ? 'fill-white' : 'fill-rose-500/20 text-rose-400'} />
-            <span>Yêu thích ({favoriteCount})</span>
+            <Heart size={14} className={activeSubView === 'favorites' ? 'fill-current' : 'fill-favorite-soft text-favorite'} />
+            <span className="@min-[640px]/library:hidden">{favoriteCount}</span>
+            <span className="hidden @min-[640px]/library:inline">Yêu thích ({favoriteCount})</span>
           </button>
         </div>
 
         {/* Right Toolbar: Expandable Search, View mode, Sort & Add novel */}
-        <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
+        <Toolbar label="Công cụ Thư viện" compact className="min-w-0 flex-1 flex-nowrap">
           {/* Tối ưu thanh tìm kiếm gọn vào toolbar: Nút kính lúp mở rộng hoặc ô input co giãn */}
-            <div className="relative flex items-center">
+            <div className="relative flex min-w-16 flex-1 items-center @min-[640px]/library:max-w-72">
               <Search size={13} className="absolute left-2.5 text-muted pointer-events-none" />
               <input
                 type="text"
@@ -588,11 +604,11 @@ export const LibraryView: React.FC = () => {
                       ? "Tìm trong yêu thích..." 
                       : "Tìm truyện, tác giả..."
                 }
-                className={`w-36 sm:w-56 rounded-lg pl-7 pr-6 py-1 text-xs transition-colors focus:outline-none focus:border-accent border ${
+                className={`h-10 w-full min-w-0 rounded-lg border pl-7 pr-9 text-xs transition-colors focus:outline-none focus:border-accent ${
                   isLight 
                     ? 'bg-canvas border-line text-main placeholder-subtle' 
                     : isSepia 
-                      ? 'bg-surface border-line text-main placeholder-[#a69279]' 
+                      ? 'bg-surface border-line text-main placeholder-subtle'
                       : 'bg-canvas border-line text-main placeholder-subtle'
                 }`}
               />
@@ -600,7 +616,7 @@ export const LibraryView: React.FC = () => {
                 onClick={() => {
                   setSearchTerm('');
                 }}
-                className="absolute right-1.5 p-0.5 text-muted hover:text-main rounded cursor-pointer"
+                className="touch-target absolute right-0 top-1/2 grid -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-raised hover:text-main cursor-pointer"
                 title="Xóa tìm kiếm"
                 aria-label="Xóa tìm kiếm"
               >
@@ -611,9 +627,10 @@ export const LibraryView: React.FC = () => {
           {/* Nút chuyển đổi danh sách xem: Ô lưới (tổng quan) vs Danh sách (chi tiết) */}
           {!selectedNovelId && (
             <>
-              <button
+              <IconButton
+                data-library-view-toggle
                 onClick={handleToggleViewMode}
-                className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                className={`touch-target grid place-items-center rounded-lg border transition-colors cursor-pointer ${
                   isLight 
                     ? 'bg-raised hover:bg-raised text-accent border-line' 
                     : isSepia 
@@ -624,13 +641,13 @@ export const LibraryView: React.FC = () => {
                 aria-label="Chuyển đổi giao diện xem"
               >
                 {libraryViewMode === 'grid' ? <List size={15} /> : <LayoutGrid size={15} />}
-              </button>
+              </IconButton>
 
               {/* Nút sắp xếp truyện: A-Z, Z-A, ngày cập nhật chương */}
               <div ref={sortMenuRef} className="relative">
-                <button
+                <IconButton
                   onClick={() => setIsSortMenuOpen(!isSortMenuOpen)}
-                  className={`p-1.5 rounded-lg border transition-colors flex items-center gap-1 cursor-pointer ${
+                  className={`touch-target grid place-items-center rounded-lg border transition-colors cursor-pointer ${
                     isSortMenuOpen 
                       ? 'bg-accent text-main border-accent' 
                       : isLight 
@@ -645,7 +662,7 @@ export const LibraryView: React.FC = () => {
                   aria-controls="library-sort-popup"
                 >
                   <ArrowUpDown size={15} />
-                </button>
+                </IconButton>
 
                 {/* Popover danh sách sắp xếp */}
                 {isSortMenuOpen && createPortal(
@@ -656,7 +673,7 @@ export const LibraryView: React.FC = () => {
                         ? 'bg-surface border-line text-main' 
                         : 'bg-surface border-line text-main'
                   }`}>
-                    <div className="px-2.5 py-1 text-[11px] font-semibold opacity-60 uppercase tracking-wider border-b border-line/40 mb-1">
+                    <div className="px-2.5 py-1 text-xs font-semibold opacity-60 uppercase tracking-wider border-b border-line/40 mb-1">
                       Sắp xếp truyện theo
                     </div>
                     <button
@@ -715,14 +732,18 @@ export const LibraryView: React.FC = () => {
           )}
 
           {/* Nút Thêm Mới Truyện */}
-          <button
+          <Button
             onClick={handleOpenAddNovelModal}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-accent hover:bg-accent text-main rounded-lg text-xs font-semibold transition-colors shadow-xs cursor-pointer"
+            variant="primary"
+            size="sm"
+            className="touch-target shrink-0 px-0 @min-[640px]/library:px-2.5"
+            aria-label="Thêm truyện"
+            title="Thêm truyện"
           >
             <Plus size={14} />
-            <span>Thêm truyện</span>
-          </button>
-        </div>
+            <span className="hidden @min-[640px]/library:inline">Thêm truyện</span>
+          </Button>
+        </Toolbar>
       </div>}
 
       {/* Main Content Area */}
@@ -737,6 +758,7 @@ export const LibraryView: React.FC = () => {
           {selectedNovelPage === 'details' ? <div className="library-detail-page min-h-full space-y-3">
             {/* Nút quay lại */}
             <button
+              data-library-back-to-list
               onClick={() => { setSelectedNovelId(null); setSearchTerm(''); }}
               className="flex items-center gap-1 text-xs text-muted hover:text-accent transition-colors py-1"
             >
@@ -794,7 +816,7 @@ export const LibraryView: React.FC = () => {
                       }}
                       className={`library-icon-action ${
                         selectedNovel.isFavorite
-                          ? 'is-active text-rose-400'
+                          ? 'is-active text-favorite'
                           : ''
                       }`}
                       aria-label={selectedNovel.isFavorite ? "Bỏ yêu thích" : "Thêm vào yêu thích"}
@@ -837,7 +859,7 @@ export const LibraryView: React.FC = () => {
                 <div className="library-book-meta flex items-center gap-2 text-xs text-muted flex-wrap">
                   <span>Tác giả: <strong className="text-main">{selectedNovel.author || 'Khuyết danh'}</strong></span>
                   <span>·</span>
-                  <span className="px-1.5 py-0.5 rounded-sm bg-raised text-accent text-[11px] border border-line/60">
+                  <span className="px-1.5 py-0.5 rounded-sm bg-raised text-accent text-xs border border-line/60">
                     {selectedNovel.genre || 'Huyền huyễn'}
                   </span>
                   <span>·</span>
@@ -854,7 +876,7 @@ export const LibraryView: React.FC = () => {
               </div>
 
               <section className="library-book-description w-full basis-full space-y-1.5" aria-labelledby="library-book-description-title">
-                <h3 id="library-book-description-title" className="text-xs font-semibold text-main">Giới thiệu</h3>
+                <h3 id="library-book-description-title" className="text-base font-semibold text-main">Giới thiệu</h3>
                 <div className="h-40 overflow-y-auto whitespace-pre-wrap text-xs text-muted leading-relaxed bg-canvas/60 p-2.5 rounded-xl border border-line/80">
                   {selectedNovel.description || 'Chưa có nội dung giới thiệu.'}
                 </div>
@@ -873,6 +895,7 @@ export const LibraryView: React.FC = () => {
                 type="button"
                 title={readingProgress[selectedNovel.id] ? `Lần đọc gần nhất: ${savedChapters.find(chapter => chapter.id === readingProgress[selectedNovel.id].chapterId)?.title || 'Chương đã lưu'} · ${Math.round(readingProgress[selectedNovel.id].scrollRatio * 100)}%` : undefined}
                 disabled={!novelChapters.length}
+                data-library-reader-open
                 onClick={() => { setReaderChapterId(undefined); setReaderBookId(selectedNovel.id); }}
                 className="studio-action studio-action-primary min-h-11 disabled:opacity-40"
               >
@@ -891,7 +914,7 @@ export const LibraryView: React.FC = () => {
                 <ChevronLeft size={16} />
                 <span>Thông tin truyện</span>
               </button>
-              <h2 className="min-w-0 truncate text-center text-sm font-semibold text-main">{selectedNovel.title}</h2>
+              <h2 className="min-w-0 truncate text-center text-base font-semibold text-main">{selectedNovel.title}</h2>
               <span className="w-4" aria-hidden="true" />
             </div>
 
@@ -908,12 +931,12 @@ export const LibraryView: React.FC = () => {
                       disabled={displayedChapters.length === 0}
                       className="w-4 h-4 rounded-full border-line bg-raised text-accent focus:ring-0 focus:ring-offset-0 cursor-pointer disabled:cursor-not-allowed"
                     />
-                    {selectedChapterCount > 0 && <span className="min-w-4 text-[11px] tabular-nums">{selectedChapterCount}</span>}
+                    {selectedChapterCount > 0 && <span className="min-w-4 text-xs tabular-nums">{selectedChapterCount}</span>}
                   </label>
                   <div className="relative ml-auto w-36 min-w-0 shrink sm:w-56">
                     <Search size={12} className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-muted" />
-                    <input type="search" aria-label="Tìm chương" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Tìm chương…" className="h-8 w-full rounded-lg border border-line bg-canvas pl-6 pr-7 text-[11px] text-main outline-none focus:border-accent" />
-                    <button type="button" aria-label="Xóa toàn bộ nội dung tìm kiếm" title="Xóa tìm kiếm" disabled={!searchTerm} onClick={() => setSearchTerm('')} className="absolute right-1.5 top-1/2 grid h-5 w-5 -translate-y-1/2 place-items-center rounded text-muted hover:text-main disabled:opacity-35"><X size={12} /></button>
+                    <input type="search" aria-label="Tìm chương" value={searchTerm} onChange={event => setSearchTerm(event.target.value)} placeholder="Tìm chương…" className="h-8 w-full rounded-lg border border-line bg-canvas pl-6 pr-7 text-xs text-main outline-none focus:border-accent" />
+                    <button type="button" aria-label="Xóa toàn bộ nội dung tìm kiếm" title="Xóa tìm kiếm" disabled={!searchTerm} onClick={() => setSearchTerm('')} className="touch-target absolute right-0 top-1/2 grid -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-raised hover:text-main disabled:opacity-35"><X size={12} /></button>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <label className="relative grid h-8 w-8 place-items-center rounded-lg border border-line bg-raised text-muted hover:bg-hover hover:text-main" title="Sắp xếp chương">
@@ -987,11 +1010,11 @@ export const LibraryView: React.FC = () => {
                           className="w-4 h-4 rounded-full border-line bg-raised text-accent focus:ring-0 focus:ring-offset-0 cursor-pointer"
                         />
                       </label>
-                      <span className="text-muted tabular-nums shrink-0 text-[10px]" title="Số thứ tự">{chapterOffset + index + 1}.</span>
+                      <span className="text-muted tabular-nums shrink-0 text-xs" title="Số thứ tự">{chapterOffset + index + 1}.</span>
                       <div className="flex-1 min-w-0">
                         {/* Chương luôn đi kèm tên chương bên cạnh */}
                         <div className="flex items-center gap-1.5" title={chap.title}>
-                          <span className="px-1.5 py-0.5 rounded-md bg-accent-soft/80 text-accent font-bold border border-accent/60 text-[11px] shrink-0">
+                          <span className="px-1.5 py-0.5 rounded-md bg-accent-soft/80 text-accent font-bold border border-accent/60 text-xs shrink-0">
                             {prefix}
                           </span>
                           <h4 className="font-semibold text-main group-hover:text-accent transition-colors truncate">
@@ -1013,7 +1036,7 @@ export const LibraryView: React.FC = () => {
 
                         <button
                           onClick={() => { void deleteSavedChapter(chap.id).catch(error => showToast(String(error), true)); }}
-                          className="p-1.5 text-muted hover:text-rose-400 hover:bg-raised rounded-lg"
+                          className="p-1.5 text-muted hover:text-danger hover:bg-danger-soft rounded-lg"
                           title="Xóa chương này"
                         >
                           <Trash2 size={14} />
@@ -1030,33 +1053,22 @@ export const LibraryView: React.FC = () => {
         ) : (
           /* VIEW 2: Danh Sách Các Bộ Truyện (Tất cả hoặc Yêu thích) */
           sortedAndFilteredNovels.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-8 text-muted">
-              {activeSubView === 'favorites' ? (
-                <>
-                  <div className="w-14 h-14 rounded-full bg-rose-950/40 border border-rose-900/60 flex items-center justify-center mb-3 text-rose-500">
-                    <Heart size={28} className="fill-rose-500/20" />
-                  </div>
-                  <p className="text-sm font-semibold text-main">Chưa có truyện nào trong danh sách Yêu thích</p>
-                  <p className="text-xs text-muted mt-1 max-w-sm">
-                    Hãy bấm vào biểu tượng hình trái tim ở góc bìa truyện để thêm truyện vào danh sách yêu thích của bạn!
-                  </p>
-                </>
-              ) : (
-                <>
-                  <Book size={36} className="mb-2 text-muted stroke-[1.5]" />
-                  <p className="text-sm font-medium text-muted">Không tìm thấy bộ truyện nào</p>
-                  <button
-                    onClick={handleOpenAddNovelModal}
-                    className="mt-3 px-4 py-2 bg-accent hover:bg-accent text-main rounded-xl text-xs font-medium cursor-pointer"
-                  >
-                    + Thêm Mới Truyện
-                  </button>
-                </>
-              )}
-            </div>
+            activeSubView === 'favorites' ? (
+              <EmptyState
+                icon={<Heart size={28} className="fill-favorite-soft text-favorite" />}
+                title="Chưa có truyện nào trong danh sách Yêu thích"
+                description="Hãy bấm vào biểu tượng hình trái tim ở góc bìa truyện để thêm truyện vào danh sách yêu thích của bạn!"
+              />
+            ) : (
+              <EmptyState
+                icon={<Book size={28} />}
+                title="Không tìm thấy bộ truyện nào"
+                actions={<Button variant="primary" onClick={handleOpenAddNovelModal}>+ Thêm Mới Truyện</Button>}
+              />
+            )
           ) : libraryViewMode === 'grid' ? (
             /* DẠNG 1: Ô LƯỚI (TỔNG QUAN) */
-            <div data-novel-grid className="grid grid-cols-1 @min-[340px]/library:grid-cols-2 @min-[600px]/library:grid-cols-3 @min-[900px]/library:grid-cols-4 gap-3">
+            <div data-novel-grid className="library-overview-grid">
               {sortedAndFilteredNovels.map((novel) => {
                 const chaps = savedChapters.filter(c => chapterBelongsToNovel(c, novel));
                 const count = chaps.length;
@@ -1067,10 +1079,10 @@ export const LibraryView: React.FC = () => {
                   <div
                     key={novel.id}
                     onClick={() => openNovelDetails(novel.id)}
-                    className="rounded-2xl bg-surface border border-line hover:border-accent/50 cursor-pointer transition-all flex flex-col group overflow-hidden shadow-sm hover:shadow-cyan-950/30"
+                    className="library-overview-card rounded-2xl bg-surface border border-line hover:border-accent/50 cursor-pointer transition-all group overflow-hidden shadow-sm hover:shadow-cyan-950/30"
                   >
                     {/* Bìa sách kèm Huy hiệu số chương, thể loại & Nút Yêu thích */}
-                    <div data-book-cover className="relative aspect-3/4 w-full bg-canvas overflow-hidden">
+                    <div data-book-cover className="library-overview-cover relative aspect-3/4 w-full bg-canvas overflow-hidden">
                       <img
                         src={novel.coverUrl || PRESET_COVERS[0]}
                         alt={novel.title}
@@ -1080,14 +1092,14 @@ export const LibraryView: React.FC = () => {
 
                       {/* Huy hiệu số chương */}
                       <div className="absolute bottom-2.5 left-2.5">
-                        <span className="px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-xs text-accent font-bold text-[10px] border border-accent/30 shadow-xs">
+                        <span className="px-2 py-0.5 rounded-full bg-black/70 backdrop-blur-xs text-accent font-bold text-xs border border-accent/30 shadow-xs">
                           {count} chương
                         </span>
                       </div>
 
                       {/* Thể loại */}
                       <div className="absolute top-2 left-2 right-2">
-                        <span className="px-1.5 py-0.5 rounded-md bg-surface/80 backdrop-blur-xs text-main text-[10px] border border-line/60 truncate max-w-full block">
+                        <span className="px-1.5 py-0.5 rounded-md bg-surface/80 backdrop-blur-xs text-main text-xs border border-line/60 truncate max-w-full block">
                           {novel.genre || 'Huyền huyễn'}
                         </span>
                       </div>
@@ -1099,31 +1111,33 @@ export const LibraryView: React.FC = () => {
                           void toggleFavoriteNovel(novel.id).catch(error => showToast(String(error), true));
                           showToast(novel.isFavorite ? `Đã bỏ thích "${novel.title}"` : `Đã thêm "${novel.title}" vào Yêu thích`);
                         }}
-                        className={`absolute bottom-2.5 right-2.5 p-2 rounded-full backdrop-blur-md transition-all cursor-pointer shadow-md ${
-                          novel.isFavorite
-                            ? 'bg-rose-600 text-main shadow-rose-950/60 scale-105 ring-2 ring-rose-400/80'
-                            : 'bg-black/60 text-main hover:text-rose-400 hover:bg-black/85'
-                        }`}
+                        className="group/favorite touch-target absolute bottom-1.5 right-1.5 grid place-items-center rounded-full bg-transparent transition-transform cursor-pointer"
                         title={novel.isFavorite ? "Bỏ yêu thích" : "Yêu thích truyện này"}
                         aria-label={novel.isFavorite ? "Bỏ yêu thích" : "Yêu thích truyện này"}
                       >
-                        <Heart size={14} className={novel.isFavorite ? "fill-white" : ""} />
+                        <span className={`grid h-7 w-7 place-items-center rounded-full backdrop-blur-md shadow-md transition-all ${
+                          novel.isFavorite
+                            ? 'bg-favorite text-on-accent ring-1 ring-favorite/70'
+                            : 'bg-black/60 text-main group-hover/favorite:bg-black/85 group-hover/favorite:text-favorite'
+                        }`}>
+                          <Heart size={13} className={novel.isFavorite ? "fill-current" : ""} />
+                        </span>
                       </button>
                     </div>
 
                     {/* Chi tiết tóm tắt */}
-                    <div className="p-3 min-w-0 flex-1 flex flex-col justify-between">
+                    <div className="library-overview-summary p-3 min-w-0 flex-1 flex flex-col justify-between">
                       <div>
-                        <h3 title={novel.title} className="text-sm leading-5 min-h-10 font-bold text-main group-hover:text-accent line-clamp-3 break-words">
+                        <h3 title={novel.title} className="library-overview-title text-base leading-5 min-h-10 font-bold text-main group-hover:text-accent line-clamp-3 break-words">
                           {novel.title}
                         </h3>
-                        <p className="text-[11px] text-muted truncate mt-0.5">
+                        <p className="text-xs text-muted truncate mt-0.5">
                           {novel.author || 'Khuyết danh'}
                         </p>
 
                         {/* Chương mới nhất đi kèm số chương và tên chương bên cạnh */}
                         {latestChap ? (
-                          <div className={`mt-2 p-1.5 rounded-lg border text-[11px] ${
+                          <div className={`mt-2 p-1.5 rounded-lg border text-xs ${
                             isLight ? 'bg-raised/80 border-line' : isSepia ? 'bg-surface/60 border-line' : 'bg-canvas/80 border-line/80'
                           }`}>
                             <span className="text-accent font-medium block truncate">
@@ -1132,7 +1146,7 @@ export const LibraryView: React.FC = () => {
                             </span>
                           </div>
                         ) : (
-                          <div className="mt-2 text-[10px] opacity-50 italic">
+                          <div className="mt-2 text-xs opacity-50 italic">
                             Chưa có chương nào
                           </div>
                         )}
@@ -1144,7 +1158,7 @@ export const LibraryView: React.FC = () => {
             </div>
           ) : (
             /* DẠNG 2: DANH SÁCH (CHI TIẾT) */
-            <div className="space-y-3">
+            <div className="library-list space-y-3">
               {sortedAndFilteredNovels.map((novel) => {
                 const chaps = savedChapters.filter(c => chapterBelongsToNovel(c, novel));
                 const count = chaps.length;
@@ -1155,7 +1169,7 @@ export const LibraryView: React.FC = () => {
                   <div
                     key={novel.id}
                     onClick={() => openNovelDetails(novel.id)}
-                    className={`p-3.5 rounded-2xl border hover:border-accent/50 cursor-pointer transition-all flex flex-col sm:flex-row gap-3.5 group shadow-sm ${
+                    className={`library-list-card p-3.5 rounded-2xl border hover:border-accent/50 cursor-pointer transition-all flex flex-col sm:flex-row gap-3.5 group shadow-sm ${
                       isLight 
                         ? 'bg-surface border-line text-main' 
                         : isSepia 
@@ -1163,39 +1177,39 @@ export const LibraryView: React.FC = () => {
                           : 'bg-surface border-line text-main'
                     }`}
                   >
-                    <div className="relative shrink-0">
+                    <div className="library-list-cover relative shrink-0">
                       <img
                         src={novel.coverUrl || PRESET_COVERS[0]}
                         alt={novel.title}
                         className="w-20 h-28 object-cover rounded-xl shadow-md border border-line/80 group-hover:scale-102 transition-transform self-start"
                       />
                       {novel.isFavorite && (
-                        <div className="absolute top-1 left-1 p-1 bg-rose-600 rounded-full text-main shadow-xs">
-                          <Heart size={10} className="fill-white" />
+                        <div className="absolute top-1 left-1 p-1 bg-favorite rounded-full text-on-accent shadow-xs">
+                          <Heart size={10} className="fill-current" />
                         </div>
                       )}
                     </div>
 
-                    <div className="flex-1 min-w-0 flex flex-col justify-between">
+                    <div className="library-list-content flex-1 min-w-0 flex flex-col justify-between">
                       <div>
                         {/* Hàng tiêu đề: Tên truyện bên trái, Sửa/Xóa/Yêu thích/Số chương gom lên góc trên bên phải */}
-                        <div className="flex items-start justify-between gap-2 flex-wrap mb-1">
+                        <div className="library-list-heading flex items-start justify-between gap-2 flex-wrap mb-1">
                           <div className="min-w-0 flex-1">
-                            <h3 className="text-sm font-bold truncate group-hover:text-accent">
+                            <h3 className="text-base font-bold truncate group-hover:text-accent">
                               {novel.title}
                             </h3>
                             {novel.originalTitle && (
-                              <p className="text-[11px] opacity-70 font-reading">
+                              <p className="text-xs opacity-70 font-reading">
                                 {novel.originalTitle}
                               </p>
                             )}
                           </div>
 
                           {/* Mang phần sửa xóa truyện lên trên cùng hàng với nút yêu thích và số chương */}
-                          <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                          <div className="library-list-actions flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
                             <button
                               onClick={(e) => handleOpenEditNovelModal(novel, e)}
-                              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                              className={`touch-target grid place-items-center rounded-lg border transition-colors cursor-pointer ${
                                 isLight 
                                   ? 'bg-raised text-muted border-line hover:text-accent hover:bg-raised' 
                                   : isSepia 
@@ -1203,6 +1217,7 @@ export const LibraryView: React.FC = () => {
                                     : 'bg-raised text-main border-line hover:text-accent hover:bg-hover'
                               }`}
                               title="Sửa thông tin truyện"
+                              aria-label={`Sửa thông tin truyện ${novel.title}`}
                             >
                               <Edit3 size={13} />
                             </button>
@@ -1212,14 +1227,15 @@ export const LibraryView: React.FC = () => {
                                 e.stopPropagation();
                                 setNovelToDelete(novel);
                               }}
-                              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                              className={`touch-target grid place-items-center rounded-lg border transition-colors cursor-pointer ${
                                 isLight 
-                                  ? 'bg-raised text-muted border-line hover:text-rose-600 hover:bg-rose-50' 
+                                  ? 'bg-raised text-muted border-line hover:text-danger hover:bg-danger-soft'
                                   : isSepia 
-                                    ? 'bg-surface text-main border-line hover:text-rose-700 hover:bg-surface' 
-                                    : 'bg-raised text-main border-line hover:text-rose-400 hover:bg-hover'
+                                    ? 'bg-surface text-main border-line hover:text-danger hover:bg-danger-soft'
+                                    : 'bg-raised text-main border-line hover:text-danger hover:bg-danger-soft'
                               }`}
                               title="Xóa bộ truyện"
+                              aria-label={`Xóa bộ truyện ${novel.title}`}
                             >
                               <Trash2 size={13} />
                             </button>
@@ -1230,18 +1246,19 @@ export const LibraryView: React.FC = () => {
                                 void toggleFavoriteNovel(novel.id).catch(error => showToast(String(error), true));
                                 showToast(novel.isFavorite ? `Đã bỏ thích "${novel.title}"` : `Đã thêm "${novel.title}" vào Yêu thích`);
                               }}
-                              className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+                              className={`touch-target grid place-items-center rounded-lg border transition-colors cursor-pointer ${
                                 novel.isFavorite
-                                  ? 'bg-rose-950/60 text-rose-400 border-rose-800/80 shadow-xs'
+                                  ? 'bg-favorite-soft text-favorite border-favorite/70 shadow-xs'
                                   : isLight 
-                                    ? 'bg-raised text-muted border-line hover:text-rose-500' 
+                                    ? 'bg-raised text-muted border-line hover:text-favorite'
                                     : isSepia 
-                                      ? 'bg-surface text-main border-line hover:text-rose-600' 
-                                      : 'bg-raised text-muted border-line hover:text-rose-400 hover:bg-hover'
+                                      ? 'bg-surface text-main border-line hover:text-favorite'
+                                      : 'bg-raised text-muted border-line hover:text-favorite hover:bg-hover'
                               }`}
                               title={novel.isFavorite ? "Bỏ yêu thích" : "Yêu thích truyện này"}
+                              aria-label={novel.isFavorite ? `Bỏ yêu thích ${novel.title}` : `Yêu thích truyện ${novel.title}`}
                             >
-                              <Heart size={14} className={novel.isFavorite ? "fill-rose-500 text-rose-500" : ""} />
+                              <Heart size={14} className={novel.isFavorite ? "fill-current text-favorite" : ""} />
                             </button>
 
                             <span className="px-2 py-0.5 rounded-md bg-accent-soft/60 text-accent font-semibold text-xs border border-accent/60">
@@ -1250,7 +1267,7 @@ export const LibraryView: React.FC = () => {
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 text-xs opacity-75 flex-wrap mt-1">
+                        <div className="library-list-meta flex items-center gap-2 text-xs opacity-75 flex-wrap mt-1">
                           <span>Tác giả: <strong className="opacity-95">{novel.author || 'Khuyết danh'}</strong></span>
                           <span>·</span>
                           <span>{novel.genre || 'Huyền huyễn'}</span>
@@ -1291,7 +1308,7 @@ export const LibraryView: React.FC = () => {
           <div className="w-full max-w-lg rounded-2xl bg-surface border border-line p-5 text-main shadow-2xl max-h-[90vh] overflow-y-auto">
             {/* Header */}
             <div className="flex items-center justify-between pb-3 border-b border-line mb-4">
-              <h3 className="font-bold text-sm text-main">
+              <h3 className="font-bold text-base text-main">
                 {editingNovelId ? 'Sửa truyện' : 'Thêm truyện'}
               </h3>
               <button
@@ -1306,7 +1323,7 @@ export const LibraryView: React.FC = () => {
             <div className="space-y-3.5 text-xs">
               <div>
                 <label className="block text-muted font-medium mb-1">
-                  Tên truyện <span className="text-rose-400">*</span>
+                  Tên truyện <span className="text-danger">*</span>
                 </label>
                 <input
                   type="text"
@@ -1366,7 +1383,7 @@ export const LibraryView: React.FC = () => {
                   <label className="text-muted font-medium">
                     Thể Loại Truyện (Có thể đánh dấu tích chọn nhiều thể loại):
                   </label>
-                  <span className="text-[11px] text-accent font-medium">
+                  <span className="text-xs text-accent font-medium">
                     Đã chọn {modalGenres.length} thể loại
                   </span>
                 </div>
@@ -1412,7 +1429,7 @@ export const LibraryView: React.FC = () => {
                     value={modalCoverUrl}
                     onChange={(e) => setModalCoverUrl(e.target.value)}
                     placeholder="https://... hoặc tải từ máy"
-                    className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-main focus:outline-none focus:border-accent text-[11px]"
+                    className="flex-1 bg-canvas border border-line rounded-lg px-3 py-2 text-main focus:outline-none focus:border-accent text-xs"
                   />
 
                   {/* Hidden file input for uploading from local storage */}
@@ -1507,7 +1524,7 @@ export const LibraryView: React.FC = () => {
           >
             <div className="flex items-start justify-between gap-3 pb-3 border-b border-line">
               <div className="min-w-0">
-                <h3 id="novel-rating-title" className="font-bold text-sm">Đánh giá truyện</h3>
+                <h3 id="novel-rating-title" className="font-bold text-base">Đánh giá truyện</h3>
                 <p className="mt-1 truncate text-xs text-muted">{ratingNovel.title}</p>
               </div>
               <button type="button" className="library-icon-action" aria-label="Đóng" onClick={() => setRatingNovel(null)}>
@@ -1546,7 +1563,7 @@ export const LibraryView: React.FC = () => {
               placeholder="Viết đánh giá của bạn về truyện..."
               className="mt-1.5 h-28 w-full resize-none rounded-xl border border-line bg-canvas p-3 text-sm text-main placeholder-subtle focus:border-accent focus:outline-none"
             />
-            <div className="mt-1 text-right text-[10px] text-muted">{ratingReview.length}/1000</div>
+            <div className="mt-1 text-right text-xs text-muted">{ratingReview.length}/1000</div>
 
             <div className="mt-4 flex justify-end gap-2 border-t border-line pt-4">
               <button type="button" className="studio-action" onClick={() => setRatingNovel(null)}>Hủy</button>
@@ -1565,7 +1582,7 @@ export const LibraryView: React.FC = () => {
                 <Trash2 size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-main">Xóa chương đã chọn?</h3>
+                <h3 className="font-bold text-base text-main">Xóa chương đã chọn?</h3>
                 <p className="text-xs text-muted mt-0.5">Hành động này không thể hoàn tác.</p>
               </div>
             </div>
@@ -1583,7 +1600,7 @@ export const LibraryView: React.FC = () => {
               <button
                 type="button"
                 onClick={handleDeleteSelectedChapters}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-danger hover:brightness-105 text-on-accent rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 size={13} />
                 <span>Xác nhận xóa</span>
@@ -1602,7 +1619,7 @@ export const LibraryView: React.FC = () => {
                 <Trash2 size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-main">Xóa Bộ Truyện?</h3>
+                <h3 className="font-bold text-base text-main">Xóa Bộ Truyện?</h3>
                 <p className="text-xs text-muted mt-0.5">Hành động này không thể hoàn tác.</p>
               </div>
             </div>
@@ -1629,7 +1646,7 @@ export const LibraryView: React.FC = () => {
                   showToast('Đã xóa bộ truyện');
                   } catch (error) { showToast('Không xóa được truyện: ' + String(error), true); }
                 }}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-main rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-danger hover:brightness-105 text-on-accent rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 size={13} />
                 <span>Xác nhận xóa</span>

@@ -46,14 +46,14 @@ const until = async (predicate: () => unknown) => {
 const advance = async (seconds: number) => { for (let n = 0; n < seconds; n++) await act(async () => { clock += 1000; for (const callback of [...intervals.values()]) callback(); }); };
 async function run() {
   await act(async () => root.render(<Harness />));
-  assert(area.querySelectorAll('button').length === 6, 'Collapsed view must show 6 metrics');
+  assert(area.querySelectorAll('button').length === 3, 'Collapsed view must show one row of 3 metrics');
   await act(async () => expand());
   assert(area.querySelectorAll('button').length === 12, 'Expanded view must show 12 metrics');
   await act(async () => area.querySelector<HTMLButtonElement>('button[title*="3 phút"]')!.click());
   assert(area.querySelector('[role="status"]')?.textContent?.includes('3 phút'), 'Mobile explanation is missing');
   await act(async () => expand());
-  assert(area.querySelectorAll('button').length === 6, 'Collapse did not restore 6 metrics');
-  lines.push('PASS 6/12 metrics and tappable mobile descriptions');
+  assert(area.querySelectorAll('button').length === 3, 'Collapse did not restore one row of 3 metrics');
+  lines.push('PASS 3/12 metrics and tappable mobile descriptions');
   await advance(30);
   assert(current.totalReadBooks === 1 && current.totalReadMinutes === 0.5, 'Active reading time was not recorded');
   end = true; await advance(15);
@@ -94,7 +94,7 @@ async function run() {
   assert(api.readingStats.totalReadMinutes === 0.5, 'Real LibraryReader/AppProvider did not persist active time');
   await act(async () => closeReader());
   await act(async () => area.querySelector<HTMLButtonElement>('button[aria-label="Mở menu"]')!.click());
-  assert(document.querySelectorAll('#drawer-reading-metrics button').length === 6, 'Drawer collapsed count is incorrect');
+  assert(document.querySelectorAll('#drawer-reading-metrics button').length === 3, 'Drawer collapsed count is incorrect');
   await act(async () => document.querySelector<HTMLButtonElement>('button[aria-label="Xem đầy đủ thống kê"]')!.click());
   assert(document.querySelectorAll('#drawer-reading-metrics button').length === 12, 'Drawer expansion did not work');
   assert(document.querySelector('#drawer-reading-metrics')?.textContent?.includes('Truyện yêu thích'), 'New interesting metric missing');
@@ -102,7 +102,7 @@ async function run() {
   assert(api.readingStats.totalReadMinutes === 0 && api.novelsList.length === 1 && api.savedChapters.length === 1, 'Reset changed library or retained reading time');
   const saved = await readAppValue<ReadingStats>('readingStats');
   assert(saved?.totalReadMinutes === 0 && saved.epoch === api.readingStats.epoch, 'Provider reset did not persist');
-  lines.push('PASS actual LibraryReader → AppProvider → IndexedDB, drawer 6/12 toggle, reset preserves books/chapters');
+  lines.push('PASS actual LibraryReader → AppProvider → IndexedDB, drawer 3/12 toggle, reset preserves books/chapters');
   await act(async () => integrated.unmount());
 }
 run().then(() => { output.textContent = lines.join('\n') + '\nALL PASSED'; }).catch(error => { output.textContent = lines.join('\n') + '\nFAIL: ' + error.stack; }).finally(() => {

@@ -31,7 +31,7 @@ export function BatchChapterPreviewDialog({ chapter, filename, onClose }: {
     <div className="flex h-full min-h-0 flex-col">
       <header className="flex shrink-0 items-center gap-2 border-b border-line px-3 py-2">
         <span className="max-w-24 shrink-0 truncate rounded border border-line bg-accent-soft px-1.5 py-0.5 font-mono text-xs text-accent" title={filename}>{filename}</span>
-        <h3 id="chapter-preview-title" className="min-w-0 flex-1 truncate text-sm font-semibold" title={chapter.translatedTitle || chapter.rawTitle}>{chapter.translatedTitle || chapter.rawTitle}</h3>
+        <h3 id="chapter-preview-title" className="min-w-0 flex-1 truncate text-base font-semibold" title={chapter.translatedTitle || chapter.rawTitle}>{chapter.translatedTitle || chapter.rawTitle}</h3>
         <button autoFocus aria-label="Đóng xem trước" onClick={onClose} className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-muted hover:bg-raised hover:text-main"><X size={18} /></button>
       </header>
       <div className="chapter-preview-panes min-h-0 flex-1 gap-2 p-2">
