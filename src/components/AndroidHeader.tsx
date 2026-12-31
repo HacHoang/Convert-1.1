@@ -13,7 +13,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { HelpDialog } from './HelpDialog';
 import { ApiKeyDialog } from './ApiKeyDialog';
-import { GoogleSignInButton } from './GoogleSignInButton';
+import { AccountAccess } from './AccountAccess';
 import { useApp, AppTheme, AppTab } from '../context/AppContext';
 import { 
   Smartphone, 
@@ -910,7 +910,7 @@ export const AndroidHeader: React.FC = () => {
                     <ChevronRight size={14} className="text-muted group-hover:text-main shrink-0 ml-1" />
                   </div>
                 ) : (
-                  <GoogleSignInButton compact onCredential={async (credential, csrf) => {
+                  <AccountAccess onCredential={async (credential, csrf) => {
                     await loginWithGoogle(credential, csrf);
                     showToast('Đã đăng nhập với Google.');
                   }} />

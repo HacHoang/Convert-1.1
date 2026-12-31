@@ -3,7 +3,7 @@ import { Bell, ChevronDown, KeyRound, Search, Settings, Trash2, User, X } from '
 import { useApp } from '../context/AppContext';
 import { useBackgroundTasks } from '../context/BackgroundTasks';
 import { ApiKeyDialog } from './ApiKeyDialog';
-import { GoogleSignInButton } from './GoogleSignInButton';
+import { AccountAccess } from './AccountAccess';
 import { ReadingStatsMetrics } from './ReadingStatsMetrics';
 
 export function DesktopSidebarTools() {
@@ -166,7 +166,7 @@ export function DesktopSidebarTools() {
             </div>
             <div className="min-w-0"><div className="truncate text-xs font-semibold">{googleAccount.email}</div><div className="text-xs text-muted">Tài khoản Google</div></div>
           </div>
-        : <GoogleSignInButton compact onCredential={async (credential, csrf) => {
+        : <AccountAccess onCredential={async (credential, csrf) => {
             await loginWithGoogle(credential, csrf);
             background.notify('Đã đăng nhập với Google.');
           }} />}
