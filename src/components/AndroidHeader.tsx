@@ -953,8 +953,8 @@ export const AndroidHeader: React.FC = () => {
 
               <div className="flex flex-wrap gap-x-2 px-2 text-xs text-muted">
                 <a href="/about" target="_blank" rel="noopener noreferrer" aria-label="Trang chủ Hermes, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Trang chủ Hermes</a>
-                <a href="/privacy" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Chính sách bảo mật</a>
-                <a href="/terms" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Điều khoản</a>
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" aria-label="Chính sách bảo mật, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Chính sách bảo mật</a>
+                <a href="/terms" target="_blank" rel="noopener noreferrer" aria-label="Điều khoản, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Điều khoản</a>
               </div>
 
             </div>
