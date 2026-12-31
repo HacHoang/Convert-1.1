@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
-  <title>Quyền riêng tư · Hermes</title>
+  <title>Chính sách bảo mật · Hermes</title>
   <style>
     :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; color: #242b30; background: #f7f4ee; }
     * { box-sizing: border-box; }
@@ -21,27 +21,32 @@
     .lead { font-size: 1.08rem; }
     ul { padding-left: 1.4rem; }
     li + li { margin-top: 8px; }
+    footer { border-top: 1px solid #c8ceca; margin-top: 48px; padding-top: 20px; font-size: .94rem; }
     @media (prefers-color-scheme: dark) {
       :root { color: #e7e8e4; background: #161d21; }
       a { color: #79cbd0; }
       a:hover { color: #a2e2e5; }
       a:focus-visible { outline-color: #79cbd0; }
       .muted { color: #a6b0b2; }
+      footer { border-color: #485254; }
     }
   </style>
 </head>
 <body>
   <main>
     <a class="back" href="/">← Quay lại Hermes</a>
-    <h1>Quyền riêng tư</h1>
+    <h1>Chính sách bảo mật</h1>
     <p class="muted">Hermes · Cập nhật ngày 1 tháng 1 năm 2027</p>
     <p class="lead">Hermes là ứng dụng đọc và dịch truyện. Bạn có thể dùng các tính năng chính mà không cần đăng nhập.</p>
 
     <h2>Đăng nhập Google</h2>
-    <p>Nếu bạn chọn đăng nhập, Hermes nhận thông tin cơ bản từ Google gồm mã tài khoản, tên, địa chỉ email và ảnh đại diện (nếu có) để hiển thị tài khoản trong ứng dụng. Máy chủ xác minh thông tin đăng nhập rồi tạo cookie phiên đăng nhập có hiệu lực tối đa 8 giờ. Cookie này được bảo vệ bằng các thuộc tính Secure, HttpOnly và SameSite=Lax. Hermes không lưu mã đăng nhập Google trong bộ nhớ trình duyệt và không yêu cầu quyền truy cập Gmail, Drive hay dữ liệu Google khác.</p>
+    <p>Nếu bạn chọn đăng nhập, Hermes chỉ dùng thông tin cơ bản từ Google gồm mã tài khoản, tên, địa chỉ email và ảnh đại diện (nếu có) để xác minh và hiển thị tài khoản trong ứng dụng. Máy chủ tạo cookie phiên đăng nhập có hiệu lực tối đa 8 giờ. Cookie này được bảo vệ bằng các thuộc tính Secure, HttpOnly và SameSite=Lax. Hermes không lưu mã đăng nhập Google trong bộ nhớ trình duyệt và hiện không yêu cầu quyền truy cập Gmail hay Drive.</p>
 
     <h2>Truyện, từ điển và cài đặt</h2>
-    <p>Truyện, chương đã lưu, từ điển, cài đặt và khóa API do bạn nhập được lưu trên thiết bị trong dữ liệu của trình duyệt/ứng dụng. Đăng nhập Google hiện không đồng bộ các dữ liệu này lên máy chủ Hermes hoặc sang thiết bị khác. Nếu xóa dữ liệu trình duyệt hay gỡ ứng dụng, dữ liệu cục bộ có thể mất; bạn có thể xuất bản sao lưu trong phần Cài đặt.</p>
+    <p>Truyện, chương đã lưu, từ điển, cài đặt và khóa API do bạn nhập được lưu trên thiết bị trong dữ liệu của trình duyệt/ứng dụng. Hermes không thu thập, lưu trên máy chủ Hermes hay chia sẻ nội dung truyện cho bên khác khi bạn dùng chức năng đọc và dịch bằng từ điển cục bộ. Đăng nhập Google hiện không đồng bộ những dữ liệu này sang thiết bị khác. Nếu xóa dữ liệu trình duyệt hay gỡ ứng dụng, dữ liệu cục bộ có thể mất; bạn có thể xuất bản sao lưu trong phần Cài đặt.</p>
+
+    <h2>Google Drive</h2>
+    <p>Hermes hiện chưa có tính năng lưu truyện lên Google Drive và chưa xin quyền Drive. Nếu tính năng này được bổ sung, Hermes sẽ hỏi ý kiến riêng của bạn và chỉ dùng quyền truy cập các tệp mà bạn cho ứng dụng sử dụng; tệp sẽ được lưu trong Drive của chính bạn, không phải kho truyện của Hermes. Chính sách này sẽ được cập nhật trước khi tính năng được phát hành.</p>
 
     <h2>Khi bạn dùng dịch bằng Gemini</h2>
     <p>Tính năng Gemini là tùy chọn. Khi bạn chủ động dùng tính năng này, đoạn văn cần dịch, phong cách dịch bạn chọn và khóa API Gemini do bạn cung cấp sẽ được trình duyệt gửi trực tiếp tới dịch vụ Gemini của Google để tạo bản dịch. Vui lòng không đưa thông tin nhạy cảm vào nội dung dịch nếu bạn không muốn gửi thông tin đó cho Google. Các cách dịch bằng từ điển cục bộ không cần gửi nội dung đến Gemini.</p>
@@ -51,6 +56,7 @@
 
     <h2>Liên hệ</h2>
     <p>Nếu cần hỏi về dữ liệu của mình, hãy viết tới <a href="mailto:readerheadless@gmail.com">readerheadless@gmail.com</a>.</p>
+    <footer><a href="/terms">Điều khoản sử dụng</a> · <a href="/about">Giới thiệu Hermes</a></footer>
   </main>
 </body>
 </html>
