@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Quyền riêng tư · Hermes</title>
+  <style>
+    :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; color: #242b30; background: #f7f4ee; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: 36px 20px 64px; }
+    a { color: #176b72; text-underline-offset: 3px; }
+    a:hover { color: #0f4f55; }
+    a:focus-visible { outline: 3px solid #176b72; outline-offset: 3px; border-radius: 3px; }
+    .back { display: inline-block; margin-bottom: 32px; font-weight: 600; }
+    h1 { font-size: clamp(1.8rem, 5vw, 2.5rem); line-height: 1.2; margin: 0 0 8px; }
+    h2 { font-size: 1.18rem; margin: 32px 0 8px; }
+    p, li { max-width: 70ch; }
+    .muted { color: #5c666b; }
+    .lead { font-size: 1.08rem; }
+    ul { padding-left: 1.4rem; }
+    li + li { margin-top: 8px; }
+    @media (prefers-color-scheme: dark) {
+      :root { color: #e7e8e4; background: #161d21; }
+      a { color: #79cbd0; }
+      a:hover { color: #a2e2e5; }
+      a:focus-visible { outline-color: #79cbd0; }
+      .muted { color: #a6b0b2; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <a class="back" href="/">← Quay lại Hermes</a>
+    <h1>Quyền riêng tư</h1>
+    <p class="muted">Hermes · Cập nhật ngày 1 tháng 1 năm 2027</p>
+    <p class="lead">Hermes là ứng dụng đọc và dịch truyện. Bạn có thể dùng các tính năng chính mà không cần đăng nhập.</p>
+
+    <h2>Đăng nhập Google</h2>
+    <p>Nếu bạn chọn đăng nhập, Hermes nhận thông tin cơ bản từ Google gồm mã tài khoản, tên, địa chỉ email và ảnh đại diện (nếu có) để hiển thị tài khoản trong ứng dụng. Máy chủ xác minh thông tin đăng nhập rồi tạo cookie phiên đăng nhập có hiệu lực tối đa 8 giờ. Cookie này được bảo vệ bằng các thuộc tính Secure, HttpOnly và SameSite=Lax. Hermes không lưu mã đăng nhập Google trong bộ nhớ trình duyệt và không yêu cầu quyền truy cập Gmail, Drive hay dữ liệu Google khác.</p>
+
+    <h2>Truyện, từ điển và cài đặt</h2>
+    <p>Truyện, chương đã lưu, từ điển, cài đặt và khóa API do bạn nhập được lưu trên thiết bị trong dữ liệu của trình duyệt/ứng dụng. Đăng nhập Google hiện không đồng bộ các dữ liệu này lên máy chủ Hermes hoặc sang thiết bị khác. Nếu xóa dữ liệu trình duyệt hay gỡ ứng dụng, dữ liệu cục bộ có thể mất; bạn có thể xuất bản sao lưu trong phần Cài đặt.</p>
+
+    <h2>Khi bạn dùng dịch bằng Gemini</h2>
+    <p>Tính năng Gemini là tùy chọn. Khi bạn chủ động dùng tính năng này, đoạn văn cần dịch, phong cách dịch bạn chọn và khóa API Gemini do bạn cung cấp sẽ được trình duyệt gửi trực tiếp tới dịch vụ Gemini của Google để tạo bản dịch. Vui lòng không đưa thông tin nhạy cảm vào nội dung dịch nếu bạn không muốn gửi thông tin đó cho Google. Các cách dịch bằng từ điển cục bộ không cần gửi nội dung đến Gemini.</p>
+
+    <h2>Lưu trữ trang web và thời hạn</h2>
+    <p>Bản web được phân phối qua Cloudflare Pages. Cloudflare và Google có thể xử lý dữ liệu kỹ thuật cần thiết để cung cấp dịch vụ của họ theo chính sách riêng. Hermes chỉ giữ cookie phiên trên thiết bị của bạn cho đến khi hết hạn hoặc bạn đăng xuất. Bạn có thể xóa truyện, từ điển và khóa API trong ứng dụng hoặc xóa dữ liệu của trang web trong trình duyệt.</p>
+
+    <h2>Liên hệ</h2>
+    <p>Nếu cần hỏi về dữ liệu của mình, hãy viết tới <a href="mailto:readerheadless@gmail.com">readerheadless@gmail.com</a>.</p>
+  </main>
+</body>
+</html>

@@ -951,6 +951,8 @@ export const AndroidHeader: React.FC = () => {
                 )}
               </div>
 
+              <a href="/privacy.html" className="block px-2 text-xs text-muted hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Quyền riêng tư</a>
+
             </div>
 
           </div>

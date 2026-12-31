@@ -236,6 +236,8 @@ export const SettingsView: React.FC = () => {
         </div>
 
       </Panel>
+
+      <p className="px-1 text-xs text-muted">Tìm hiểu cách Hermes xử lý dữ liệu tại <a href="/privacy.html" className="font-medium text-accent underline underline-offset-2 focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Quyền riêng tư</a>.</p>
     </div>
   );
 };
