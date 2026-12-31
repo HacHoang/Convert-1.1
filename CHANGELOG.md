@@ -5,13 +5,17 @@ Các mục mới được thêm vào đầu phần **Chưa phát hành**.
 
 ## Chưa phát hành
 
+### Chức năng
+
+- Loại bỏ hoàn toàn tính năng **Truyện từ web**, gồm giao diện nhập truyện, API tải trang, trình duyệt nguồn tích hợp trên Windows/Android, bộ đọc HTML/MHTML và các cầu nối native liên quan.
+
 ### Giao diện
 
 - Tách trang truyện trong Thư viện thành hai màn hình độc lập: **Thông tin truyện** chiếm toàn bộ vùng nội dung và **Danh sách chương** có thanh tìm kiếm, chọn, sắp xếp, xóa và phân trang riêng. Bấm hàng **Danh sách chương ›** hoặc vuốt trái để mở danh sách; vuốt phải hoặc bấm **Thông tin truyện** để quay lại. Tối ưu lại thẻ thông tin, nhóm thao tác và thanh công cụ chương cho mobile lẫn desktop.
 - Áp dụng quy tắc ổn định bố cục trên toàn ứng dụng: thông báo/trạng thái phát sinh không được chèn thêm hàng làm nội dung phía dưới nhảy vị trí. Xóa dòng “Đã tick…” phía trên bảng dịch hàng loạt; chuyển trạng thái cần thao tác thành overlay, lỗi nhập liệu sang vùng có chiều cao cố định và trạng thái từng dòng vào ô trạng thái sẵn có. Bổ sung kiểm thử chống tái xuất hiện mẫu giao diện này.
 - Hạ cụm popup thông báo trên mobile xuống dưới toàn bộ thanh đầu và vùng an toàn của thiết bị; popup được neo theo khung ứng dụng thay vì theo mép trình duyệt nên không còn che menu, tiêu đề hoặc các nút trên cùng trong chế độ khung điện thoại.
 - Chuẩn hóa thông báo toàn ứng dụng thành popup nổi không chiếm không gian bố cục và tự ẩn sau vài giây; lưu tối đa 100 thông báo gần nhất để xem lại hoặc xóa trong mục chuông của menu ba gạch, kể cả sau khi tải lại trang.
-- Loại bỏ các thanh thông báo ngang ở dịch hàng loạt, trình đọc, sao lưu và nhập truyện từ web; trạng thái tác vụ dài vẫn hiển thị dạng nổi kèm điều khiển cần thiết nên không đẩy nội dung trang xuống dưới.
+- Loại bỏ các thanh thông báo ngang ở dịch hàng loạt, trình đọc và sao lưu; trạng thái tác vụ dài vẫn hiển thị dạng nổi kèm điều khiển cần thiết nên không đẩy nội dung trang xuống dưới.
 - Căn lại hai lựa chọn lưu truyện về cùng chiều rộng và chiều cao 36px; bỏ phép căn theo phần tử inline khiến ô chọn và nút bị lệch nhau.
 - Loại bỏ lớp viền/nền bọc thừa quanh ô **Chọn từ Thư Viện**; hai lựa chọn lưu truyện nay là hai control độc lập có cùng chiều cao, một lớp viền và cùng màu nền.
 - Rút gọn và căn giữa hai thẻ chọn truyện trong cửa sổ lưu: **Chọn từ Thư Viện** và **Thêm Truyện mới**; bỏ biểu tượng dấu cộng cùng phần giải thích thừa.
@@ -26,6 +30,8 @@ Các mục mới được thêm vào đầu phần **Chưa phát hành**.
 
 ### Dịch hàng loạt
 
+- Tối ưu bộ dịch Quick Translator bằng chỉ mục độ dài theo ký tự đầu và bỏ bản sao đầy đủ của gần một triệu mục VietPhrase khi khởi tạo. Benchmark 50.000 ký tự giảm từ khoảng 16,6 giây xuống 1,57 giây, đồng thời giữ nguyên hash đầu ra và kết quả bộ kiểm thử tương thích.
+- Bổ sung benchmark lặp lại được cho các chương 1.000, 5.000, 10.000 và 50.000 ký tự; hỗ trợ cô lập từng engine để lấy CPU profile.
 - Sửa **Lưu vào máy**: bản Windows dùng hộp chọn thư mục native và ghi trực tiếp từng file hoàn chỉnh theo đúng định dạng đã chọn, không phụ thuộc file tạm của Chromium. Khi trình duyệt tích hợp VS Code chặn bộ chọn thư mục, app tự tải một gói ZIP duy nhất chứa đúng các file TXT, DOCX, EPUB hoặc PDF thay vì báo nhầm là người dùng đã hủy.
 - Viết hoa chữ cái Unicode đầu tiên của từng dòng bản dịch; nếu dòng bắt đầu bằng dấu câu, dấu nháy, số hoặc ký hiệu thì các ký tự đó được giữ nguyên và chữ cái đầu tiên phía sau được viết hoa. Quy tắc áp dụng đồng nhất khi xem, lưu Thư viện và xuất TXT, DOCX, EPUB hoặc PDF.
 - Ngăn trạng thái dịch bị kẹt ở 0% sau hot reload hoặc khi Worker mất phản hồi: mỗi tác vụ có mã nhận diện, tín hiệu hủy và thời hạn được gia hạn theo heartbeat/tiến độ; tác vụ dịch im lặng quá 120 giây tự dừng, giải phóng khóa và cho phép chạy lại. Trạng thái kiểu cũ còn sót sau cập nhật cũng được tự nhận diện và xóa ngay.
@@ -62,7 +68,7 @@ Các mục mới được thêm vào đầu phần **Chưa phát hành**.
 ### Kiểm tra gần nhất
 
 - `npm run lint`: đạt.
-- `npm test -- --run`: 144/144 kiểm thử đạt.
+- `npm test`: 130/130 kiểm thử đạt.
 - `npm run build`: đạt.
 
 ## Quy ước cập nhật

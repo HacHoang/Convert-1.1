@@ -15,7 +15,7 @@ export function VoiceSetupDialog({ onClose }: { onClose: () => void }) {
   }, []);
   return createPortal(<dialog ref={ref} onCancel={onClose} onClick={e => { if (e.target === e.currentTarget) onClose(); }} className="studio-ui m-auto w-[calc(100%-2rem)] max-w-sm rounded-xl border border-line bg-surface p-0 text-main backdrop:bg-black/50">
     <div className="flex items-center justify-between border-b border-line p-4">
-      <h2 className="flex items-center gap-2 text-sm font-semibold"><Volume2 size={18} strokeWidth={1.75} />Giọng đọc tiếng Việt</h2>
+      <h2 className="flex items-center gap-2 text-base font-semibold"><Volume2 size={18} strokeWidth={1.75} />Giọng đọc tiếng Việt</h2>
       <button onClick={onClose} aria-label="Đóng hướng dẫn giọng đọc" className="rounded-md p-1.5 text-muted hover:bg-hover"><X size={16} /></button>
     </div>
     <div className="space-y-3 p-4 text-sm leading-relaxed text-muted">

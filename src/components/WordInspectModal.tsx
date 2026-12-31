@@ -106,11 +106,11 @@ export const WordInspectModal: React.FC = () => {
   return <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
     <div className="relative w-full max-w-md rounded-xl bg-surface border border-line/80 text-main shadow-2xl p-5 overflow-hidden" onClick={event => event.stopPropagation()} onKeyDown={handleDialogKeyDown}>
       <div className="flex items-center justify-between pb-3 border-b border-line/80 mb-4">
-        <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-accent-soft" /><h3 className="font-medium text-sm">Chỉnh sửa {targetLabel}</h3></div>
+        <div className="flex items-center gap-2"><span className="w-2 h-2 rounded-full bg-accent-soft" /><h3 className="font-medium text-base">Chỉnh sửa {targetLabel}</h3></div>
         <button onClick={app.closeInspectModal} aria-label="Đóng" className="p-1 rounded-lg text-muted hover:text-main hover:bg-raised"><X size={16} /></button>
       </div>
       <div className="bg-surface rounded-lg p-3 mb-4 border border-line/80 space-y-2">
-        <div className="flex items-baseline justify-between"><span className="text-2xl font-reading text-accent tracking-wide select-all">{chinese || 'Chưa nhập chữ'}</span><button onClick={handleCopy} className="text-xs text-muted hover:text-accent flex items-center gap-1">{copied ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}Sao chép</button></div>
+        <div className="flex items-baseline justify-between"><span className="text-2xl font-reading text-accent tracking-wide select-all">{chinese || 'Chưa nhập chữ'}</span><button onClick={handleCopy} className="text-xs text-muted hover:text-accent flex items-center gap-1">{copied ? <Check size={12} className="text-success" /> : <Copy size={12} />}Sao chép</button></div>
         <div className="grid grid-cols-2 gap-2 text-xs pt-1.5 border-t border-line/60"><div><span className="text-muted">Hán Việt: </span><span className="font-medium">{lookup.hanviet || '—'}</span></div><div><span className="text-muted">Pinyin: </span><span className="font-mono">{lookup.pinyin || '—'}</span></div></div>
       </div>
       <div className="space-y-3 mb-4">
@@ -120,7 +120,7 @@ export const WordInspectModal: React.FC = () => {
       </div>
       <div className="grid grid-cols-3 gap-2">
         <button data-dialog-action onClick={app.closeInspectModal} className="bg-raised hover:bg-hover text-main font-medium py-2 px-2 rounded-lg text-xs border border-line/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">Hủy</button>
-        <button data-dialog-action onClick={handleDelete} disabled={!hasTargetEntry} className="flex items-center justify-center gap-1 bg-raised hover:bg-red-950/50 text-red-300 disabled:opacity-40 font-medium py-2 px-2 rounded-lg text-xs border border-line/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Trash2 size={13} />Xóa</button>
+        <button data-dialog-action onClick={handleDelete} disabled={!hasTargetEntry} className="flex items-center justify-center gap-1 bg-raised hover:bg-danger-soft text-danger disabled:opacity-40 font-medium py-2 px-2 rounded-lg text-xs border border-line/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"><Trash2 size={13} />Xóa</button>
         <button data-dialog-action autoFocus onClick={handleSave} disabled={!cleanChinese || !vietnamese.trim()} className="bg-accent disabled:opacity-40 text-main font-medium py-2 px-2 rounded-lg text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-surface">{hasTargetEntry ? `Cập nhật ${targetLabel}` : `Lưu ${targetLabel}`}</button>
       </div>
     </div>

@@ -49,20 +49,6 @@ Giản thể và phồn thể có thể có nghĩa khác trong cùng bộ từ �
 
 Khi lưu thêm vào truyện đã có, kiểm tra truyện đích và khoảng chương. Chức năng lưu thư mục phụ thuộc khả năng hỗ trợ của trình duyệt.
 
-## Truyện từ web
-
-1. Nhập URL trang truyện hoặc mục lục rồi bấm Phân tích. Với mục lục nhiều trang, bật Thêm chương vào danh sách hiện có.
-2. Chọn chương hoặc áp dụng khoảng chương, kiểm tra thứ tự rồi tải các chương đã chọn.
-3. Dùng Xem trước để kiểm tra. Với chương lỗi, sửa URL, nhập nội dung hoặc thử tải lại.
-4. Điền tên truyện, tác giả và ảnh bìa; chọn xuất nguyên văn, Vietphrase hoặc Hán Việt.
-5. Tải đủ chương đã chọn rồi Xuất EPUB hoặc Lưu vào thư viện. Bỏ chọn chương lỗi nếu muốn xuất phần đã tải.
-
-Trong bản Hermes PC và Android, chọn “Trình duyệt trong app” ở “Cách lấy trang”, nhập URL rồi bấm Phân tích. Hoàn tất xác minh nếu trang yêu cầu, chờ thấy nội dung thật rồi bấm “Lấy nội dung”. Trình duyệt chỉ có Quay lại, Tải lại, Lấy nội dung và Đóng; phiên website được giữ trên thiết bị. Khi tải danh sách chương, mỗi chương mở để bạn xác nhận lấy. Đóng cửa sổ sẽ dừng lượt tải và giữ chương đã lấy được. Một số website vẫn có thể từ chối trình duyệt nhúng.
-
-Bản web trong Chrome/Edge hỗ trợ tải trực tiếp hoặc nhập HTML/MHTML, không có quyền đọc trang ngoài như bản PC/Android. Ảnh bìa URL trong Android vẫn cần máy chủ API; dùng ảnh từ máy nếu chưa có API.
-
-Trong “Trang chặn tải? Nhập HTML từ máy”, bấm Chọn tệp để nhập HTML, HTM, MHTML hoặc MHT (tối đa 16 MB). Tên tệp và kết quả nhập sẽ hiển thị ngay. App nhận URL gốc từ tệp khi có; nếu không, điền URL trước khi chọn. Tệp mục lục cung cấp các liên kết để tải chương; tệp chứa nội dung một chương có thể dùng ngay. Nếu đã lưu nhầm màn hình xác minh, hoàn tất xác minh trong trình duyệt rồi lưu lại trang.
-
 ## Thư viện và đọc truyện
 
 - Tìm truyện, chọn cách sắp xếp và chuyển giữa lưới hoặc danh sách.

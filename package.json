@@ -14,14 +14,16 @@
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit",
     "test": "node --test tests/*.test.cjs",
+    "benchmark:translation": "node scripts/benchmark-translation.mjs",
     "build:desktop": "npm run build && esbuild desktop/main.ts --bundle --platform=node --format=cjs --packages=external --outfile=desktop-build/main.cjs",
     "desktop": "npm run build:desktop && electron .",
-    "test:desktop": "npm run build:desktop && electron scripts/test-desktop.cjs"
+    "test:desktop": "npm run build:desktop && electron scripts/test-desktop.cjs",
+    "test:responsive-ui": "npm run build:desktop && electron scripts/test-responsive-ui.cjs",
+    "test:ux14": "npm run build:desktop && electron scripts/test-usability-regression.cjs"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",
     "@capacitor/core": "^8.6.0",
-    "@google/genai": "^2.4.0",
     "@tailwindcss/vite": "^4.3.3",
     "@vitejs/plugin-react": "^6.1.1",
     "dotenv": "^17.2.3",
@@ -30,7 +32,6 @@
     "jszip": "^3.10.2",
     "lucide-react": "^0.546.0",
     "mammoth": "^1.13.0",
-    "motion": "^12.23.24",
     "react": "^19.0.1",
     "react-dom": "^19.0.1",
     "tsx": "^4.21.0",

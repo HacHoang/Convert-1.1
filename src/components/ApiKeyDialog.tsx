@@ -153,19 +153,19 @@ export function ApiKeyDialog({ onClose }: Props) {
         </header>
 
         <main className="min-h-0 space-y-5 overflow-y-auto p-5 @min-[640px]/api:p-7">
-          <div className="flex flex-col gap-3 rounded-xl border border-amber-500/25 bg-amber-500/5 p-3.5 text-xs text-muted @min-[640px]/api:flex-row @min-[640px]/api:items-start">
-            <ShieldAlert size={16} className="mt-0.5 shrink-0 text-amber-400" />
+          <div className="flex flex-col gap-3 rounded-xl border border-warning/30 bg-warning-soft p-3.5 text-xs text-muted @min-[640px]/api:flex-row @min-[640px]/api:items-start">
+            <ShieldAlert size={16} className="mt-0.5 shrink-0 text-warning" />
             <p>API key được lưu trên thiết bị này và không được mã hóa. Người có quyền truy cập hồ sơ thiết bị có thể đọc được khóa. Không lưu key trên thiết bị dùng chung. Các key không được đưa vào bản sao lưu của ứng dụng.</p>
           </div>
 
           <section aria-labelledby="saved-keys-title" className="space-y-3">
             <div>
-              <h3 id="saved-keys-title" className="text-sm font-semibold">API keys đã lưu</h3>
+              <h3 id="saved-keys-title" className="text-base font-semibold">API keys đã lưu</h3>
               <p className="mt-1 text-xs text-muted">Mỗi nhà cung cấp có thể có một key mặc định.</p>
             </div>
 
             <div className="overflow-hidden rounded-xl border border-line">
-              <div className="hidden grid-cols-[minmax(0,1.15fr)_minmax(7rem,0.8fr)_minmax(8rem,0.9fr)_auto] gap-3 border-b border-line bg-canvas px-4 py-2.5 text-[11px] font-medium uppercase tracking-wide text-muted @min-[640px]/api:grid">
+              <div className="hidden grid-cols-[minmax(0,1.15fr)_minmax(7rem,0.8fr)_minmax(8rem,0.9fr)_auto] gap-3 border-b border-line bg-canvas px-4 py-2.5 text-xs font-medium uppercase tracking-wide text-muted @min-[640px]/api:grid">
                 <span>Tên</span><span>Nhà cung cấp</span><span>API key</span><span className="text-right">Thao tác</span>
               </div>
               {loading ? (
@@ -204,7 +204,7 @@ export function ApiKeyDialog({ onClose }: Props) {
                             ) : (
                               <>
                                 <p className="truncate text-sm font-medium text-main">{entry.name}</p>
-                                <p className="mt-0.5 text-[11px] text-muted">{selected ? `Key mặc định · ${providerLabel(entry)}` : 'Nhấn để đặt làm key mặc định'}</p>
+                                <p className="mt-0.5 text-xs text-muted">{selected ? `Key mặc định · ${providerLabel(entry)}` : 'Nhấn để đặt làm key mặc định'}</p>
                               </>
                             )}
                           </div>
@@ -213,15 +213,15 @@ export function ApiKeyDialog({ onClose }: Props) {
                         <code className="pl-8 text-xs text-muted @min-[640px]/api:pl-0">{maskApiKey(entry.key)}</code>
                         {deleteId === entry.id ? (
                           <div className="flex items-center justify-end gap-2">
-                            <span className="text-[11px] text-muted">Xóa key này?</span>
-                            <button type="button" onClick={() => void handleDelete(entry.id)} disabled={busy} className="rounded-md px-2 py-1 text-xs text-rose-400 hover:bg-rose-500/10">Xóa</button>
+                            <span className="text-xs text-muted">Xóa key này?</span>
+                            <button type="button" onClick={() => void handleDelete(entry.id)} disabled={busy} className="rounded-md px-2 py-1 text-xs text-danger hover:bg-danger-soft">Xóa</button>
                             <button type="button" onClick={() => setDeleteId(null)} className="rounded-md px-2 py-1 text-xs text-muted hover:bg-raised">Hủy</button>
                           </div>
                         ) : (
                           <div className="flex items-center justify-end gap-1">
                             <button type="button" onClick={() => void handleCopyKey(entry)} aria-label={`Sao chép key ${entry.name}`} className="rounded-md p-2 text-muted hover:bg-raised hover:text-main"><Copy size={14} /></button>
                             <button type="button" onClick={() => { setEditingId(entry.id); setEditingName(entry.name); setError(''); setCopyMessage(''); }} aria-label={`Đổi tên ${entry.name}`} className="rounded-md p-2 text-muted hover:bg-raised hover:text-main"><Pencil size={14} /></button>
-                            <button type="button" onClick={() => { setDeleteId(entry.id); setError(''); setCopyMessage(''); }} aria-label={`Xóa ${entry.name}`} className="rounded-md p-2 text-muted hover:bg-rose-500/10 hover:text-rose-400"><Trash2 size={14} /></button>
+                            <button type="button" onClick={() => { setDeleteId(entry.id); setError(''); setCopyMessage(''); }} aria-label={`Xóa ${entry.name}`} className="rounded-md p-2 text-muted hover:bg-danger-soft hover:text-danger"><Trash2 size={14} /></button>
                           </div>
                         )}
                       </li>
@@ -231,7 +231,7 @@ export function ApiKeyDialog({ onClose }: Props) {
               )}
             </div>
             {(error || copyMessage) && (
-              <p role={error ? 'alert' : 'status'} className={`text-xs ${error ? 'text-rose-400' : 'text-emerald-400'}`}>
+              <p role={error ? 'alert' : 'status'} className={`text-xs ${error ? 'text-danger' : 'text-success'}`}>
                 {error || copyMessage}
               </p>
             )}
@@ -240,7 +240,7 @@ export function ApiKeyDialog({ onClose }: Props) {
           <form onSubmit={handleAdd} className="space-y-3 rounded-xl border border-line bg-canvas/50 p-4">
             <div className="flex items-center gap-2">
               <Plus size={15} className="text-accent" />
-              <h3 className="text-sm font-semibold">Thêm API key</h3>
+              <h3 className="text-base font-semibold">Thêm API key</h3>
             </div>
             <label className="block space-y-1.5">
               <span className="text-xs text-muted">Nhà cung cấp</span>

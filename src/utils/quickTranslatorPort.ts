@@ -64,6 +64,18 @@ function maxNameKeyLength(names: NameItem[]) {
   return maximum;
 }
 
+function addLengthsByFirstCharacter(index: Map<string, Set<number>>, keys: Iterable<string>) {
+  for (const key of keys) {
+    if (!key) continue;
+    let lengths = index.get(key[0]);
+    if (!lengths) {
+      lengths = new Set<number>();
+      index.set(key[0], lengths);
+    }
+    lengths.add(key.length);
+  }
+}
+
 function buildDictionaries(names: NameItem[], vietphrase: Record<string, string>, options: QuickTranslatorPortOptions) {
   // TranslatorEngine.loadVietPhraseDictionary: Names chính, Names phụ, rồi
   // VietPhrase; khóa Name luôn thắng khóa trùng trong VietPhrase.
@@ -78,12 +90,12 @@ function buildDictionaries(names: NameItem[], vietphrase: Record<string, string>
     has: key => secondaryNames.has(key) || owns(mainNames, key),
     get: key => secondaryNames.has(key) ? secondaryNames.get(key) : ownValue(mainNames, key),
   };
-  const mergedVietphrase = { ...(useBuiltIns ? DEFAULT_VIETPHRASE : {}), ...vietphrase };
   const dictionary: Lookup = {
     has: key => ignoredPhrases.has(key) || nameDictionary.has(key) || owns(vietphrase, key),
     get: key => {
       if (ignoredPhrases.has(key)) return '';
-      const value = nameDictionary.get(key) ?? ownValue(mergedVietphrase, key);
+      const value = nameDictionary.get(key) ?? ownValue(vietphrase, key)
+        ?? (useBuiltIns ? ownValue(DEFAULT_VIETPHRASE, key) : undefined);
       return value === undefined ? undefined : firstMeaning(value);
     },
   };
@@ -101,8 +113,18 @@ function buildDictionaries(names: NameItem[], vietphrase: Record<string, string>
     .sort(([left], [right]) => right.length - left.length || left.localeCompare(right));
   const maxNameLength = Math.max(maxNameKeyLength(names), maxRecordKeyLength(mainNames));
   const maxIgnoredLength = [...ignoredPhrases].reduce((maximum, phrase) => Math.max(maximum, phrase.length), 1);
-  const maxDictionaryLength = Math.max(maxNameLength, maxRecordKeyLength(mergedVietphrase), maxIgnoredLength);
-  return { dictionary, nameDictionary, nhanDictionary, rules, maxNameLength, maxDictionaryLength };
+  const maxDictionaryLength = Math.max(
+    maxNameLength,
+    maxRecordKeyLength(vietphrase),
+    useBuiltIns ? maxRecordKeyLength(DEFAULT_VIETPHRASE) : 1,
+    maxIgnoredLength,
+  );
+  const lengthsByFirstCharacter = new Map<string, Set<number>>();
+  addLengthsByFirstCharacter(lengthsByFirstCharacter, ignoredPhrases);
+  addLengthsByFirstCharacter(lengthsByFirstCharacter, secondaryNames.keys());
+  addLengthsByFirstCharacter(lengthsByFirstCharacter, Object.keys(mainNames));
+  addLengthsByFirstCharacter(lengthsByFirstCharacter, Object.keys(vietphrase));
+  return { dictionary, nameDictionary, nhanDictionary, rules, maxNameLength, maxDictionaryLength, lengthsByFirstCharacter };
 }
 
 /** Reuse immutable lookup structures for a whole batch instead of rebuilding them for every chapter. */
@@ -232,7 +254,7 @@ export function quickTranslateOneMeaningForBatchDetailed(
   const phienAm = options.phienAmMap || {};
   const vietphrasePrototype = Object.getPrototypeOf(vietphrase);
   const useBuiltIns = vietphrasePrototype === Object.prototype || vietphrasePrototype === null;
-  const { dictionary, nameDictionary, nhanDictionary, rules, maxNameLength, maxDictionaryLength } = createDictionaries(names, vietphrase, options);
+  const { dictionary, nameDictionary, nhanDictionary, rules, maxNameLength, maxDictionaryLength, lengthsByFirstCharacter } = createDictionaries(names, vietphrase, options);
   const algorithm = options.translationAlgorithm ?? 1;
   const wrapType = options.wrapType ?? 0;
   const prioritizedName = options.prioritizedName ?? true;
@@ -256,18 +278,23 @@ export function quickTranslateOneMeaningForBatchDetailed(
     let matched = false;
     let allowLuatNhan = true;
     if (source[index] !== '\n' && source[index] !== '\t') {
+      const simplifiedLengths = lengthsByFirstCharacter.get(lookupSource[index]);
+      const originalLengths = source[index] === lookupSource[index]
+        ? simplifiedLengths
+        : lengthsByFirstCharacter.get(source[index]);
       for (let size = Math.min(maxDictionaryLength, lookupSource.length - index); size > 0; size--) {
         if (index + size > lookupSource.length) continue;
+        const mayMatchDictionary = Boolean(simplifiedLengths?.has(size) || originalLengths?.has(size));
+        if (!mayMatchDictionary && (!allowLuatNhan || size <= 2 || failedLuatNhanUntil >= index + size - 1)) continue;
         const simplifiedPhrase = lookupSource.slice(index, index + size);
         const originalPhrase = source.slice(index, index + size);
         // A traditional source must behave like the equivalent simplified
         // source used by Quick Translator whenever that normalized key exists.
-        const phrase = dictionary.has(simplifiedPhrase)
-          ? simplifiedPhrase
-          : nameDictionary.has(originalPhrase) || originalPhrase.length > 20 && dictionary.has(originalPhrase)
-            ? originalPhrase
-            : simplifiedPhrase;
-        if (dictionary.has(phrase)) {
+        const simplifiedMatch = mayMatchDictionary && dictionary.has(simplifiedPhrase);
+        const originalMatch = mayMatchDictionary && !simplifiedMatch
+          && (nameDictionary.has(originalPhrase) || originalPhrase.length > 20 && dictionary.has(originalPhrase));
+        const phrase = originalMatch ? originalPhrase : simplifiedPhrase;
+        if (simplifiedMatch || originalMatch) {
           const allowedByName = !prioritizedName || !containsName(source, index, size, nameDictionary, maxNameLength)
             && !containsName(lookupSource, index, size, nameDictionary, maxNameLength);
           const allowedByAlgorithm = ![0, 2].includes(algorithm)

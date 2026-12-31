@@ -24,7 +24,7 @@ test('native API paths fail explicitly until an API backend is configured', () =
   Capacitor.isNativePlatform = () => true;
   try {
     assert.equal(isServerApiAvailable(), false);
-    assert.throws(() => serverApiUrl('/api/web-import/resource'), error => isServerApiUnavailable(error) && /máy chủ API/.test(error.message));
+    assert.throws(() => serverApiUrl('/api/auth/session'), error => isServerApiUnavailable(error) && /máy chủ API/.test(error.message));
   } finally {
     Capacitor.isNativePlatform = isNativePlatform;
   }

@@ -6,6 +6,7 @@ import { BatchNameReviewDialog } from '../BatchNameReviewDialog';
 import { LibrarySaveConflictDialog } from '../LibrarySaveConflictDialog';
 import { NewLibraryBookDialog, type NewLibraryBook } from '../NewLibraryBookDialog';
 import { createLibraryChapterMatcher, type ChapterInput } from '../../utils/libraryChapterMerge';
+import { Button, EmptyState } from '../ui/primitives';
 import type { NameItem } from '../../data/defaultNames';
 import type { NovelBook } from '../../context/AppContext';
 import { resolveTranslationStyle, type TranslationStyleChoice } from '../../utils/translationStyle';
@@ -556,9 +557,12 @@ export const BatchTranslateView: React.FC = () => {
     const start = (currentPage - 1) * PAGE_SIZE;
     return filteredChapters.slice(start, start + PAGE_SIZE);
   }, [filteredChapters, currentPage]);
+  const hasChapters = chapters.length > 0;
+  const showSaveControls = reviewed && completedChapters.length > 0 && !isTranslating;
+  const batchUiState = isTranslating ? 'translating' : !hasChapters ? 'empty' : showSaveControls ? 'completed' : 'ready';
 
   return (
-    <div className="@container flex-1 min-w-0 min-h-0 flex flex-col h-full overflow-hidden bg-canvas text-main">
+    <div data-batch-state={batchUiState} className="@container flex-1 min-w-0 min-h-0 flex flex-col h-full overflow-hidden bg-canvas text-main">
 
       {reviewOpen && activeTab === 'batch' && <BatchNameReviewDialog suggestions={nameSuggestions} busy={reviewBusy} chapterCount={chapters.filter(chapter => chapter.status === 'done').length} onConfirm={(selected, remember) => background.run('Hoàn tất bản dịch', () => confirmNameReview(selected, remember))} onHide={() => setReviewOpen(false)} onCancel={() => { if (!reviewBusy) setReviewOpen(false); }} />}
       {pendingSave && <LibrarySaveConflictDialog count={pendingSave.matchIds.length} busy={saveBusy} onChoose={policy => void saveBatchLibrary(pendingSave, policy)} onCancel={() => setPendingSave(null)} />}
@@ -575,71 +579,79 @@ export const BatchTranslateView: React.FC = () => {
 
       {/* Respond to the app width, including the phone frame on desktop. */}
       <div className="flex min-w-0 min-h-0 flex-col flex-1 h-full overflow-hidden [&_svg]:shrink-0">
+        <input
+          type="file"
+          ref={fileInputRef}
+          multiple
+          accept=".txt,.docx,.epub,text/plain,application/epub+zip"
+          onChange={handleFilesSelected}
+          disabled={isImporting || isTranslating}
+          className="hidden"
+        />
+
         {/* Top Control Bar */}
-        <div data-batch-toolbar="actions" className="shrink-0 px-3 @min-[640px]:px-6 py-3 border-b border-line/80 bg-surface grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sticky top-0 z-20">
-          {/* Nút nạp dữ liệu */}
-          <div className="flex min-w-0 items-center gap-2 [&_button]:min-h-8 [&_button]:justify-center [&_button]:whitespace-nowrap">
-            <input
-              type="file"
-              ref={fileInputRef}
-              multiple
-              accept=".txt,.docx,.epub,text/plain,application/epub+zip"
-              onChange={handleFilesSelected}
-              disabled={isImporting || isTranslating}
-              className="hidden"
-            />
-            <button
-              onClick={() => fileInputRef.current?.click()}
-              disabled={isImporting || isTranslating}
-              title="Nạp tệp TXT, DOCX hoặc EPUB"
-              className="studio-action"
-            >
-              <FolderUp size={13} className="text-accent" />
-              <span>{isImporting ? 'Đang nhập...' : 'Thêm tệp'}</span>
-            </button>
-
-          </div>
-
-          <div className="min-w-0 justify-self-center max-w-full"><TranslationStyleSelect compact value={styleChoice} autoStyle={resolveTranslationStyle(styleTags, styleNovel?.translationStyle || 'auto')} tags={styleTags} onChange={setStyleChoice} disabled={isTranslating} /></div>
-          {/* Action buttons */}
-          <div className="justify-self-end flex min-w-0 items-center gap-2 [&_button]:min-h-9 [&_button]:justify-center [&_button]:whitespace-nowrap">
-
-            {!isTranslating ? (
+        {hasChapters && (
+          <div data-batch-toolbar="actions" className={`sticky top-0 z-20 shrink-0 border-b border-line/80 px-3 py-3 @min-[640px]:px-6 ${isTranslating ? 'bg-accent-soft' : 'bg-surface'}`}>
+            {isTranslating ? (
+              <div className="flex flex-wrap items-center gap-3">
+                <div className="min-w-[12rem] flex-1" role="status" aria-live="polite">
+                  <div className="mb-1.5 flex items-center justify-between gap-3 text-xs">
+                    <span className="font-semibold text-main">{isPaused ? 'Đã tạm dừng' : 'Đang dịch nhiều chương'}</span>
+                    <span className="font-mono font-semibold text-accent">{stats.done}/{stats.total} · {stats.percent}%</span>
+                  </div>
+                  <div className="h-2.5 overflow-hidden rounded-full border border-line/60 bg-raised">
+                    <div className="h-full bg-accent transition-all duration-200" style={{ width: `${stats.percent}%` }} />
+                  </div>
+                </div>
+                <div className="flex shrink-0 items-center gap-2">
+                  <button
+                    onClick={handleTogglePause}
+                    className="flex h-10 items-center gap-2 rounded-lg border border-warning bg-warning-soft px-3 text-xs font-semibold text-warning transition-colors hover:brightness-105"
+                  >
+                    {isPaused ? <Play size={16} /> : <Pause size={16} />}
+                    <span>{isPaused ? 'Tiếp tục' : 'Tạm dừng'}</span>
+                  </button>
+                  <button
+                    onClick={handleStopTranslation}
+                    className="flex h-10 items-center gap-2 rounded-lg border border-danger/70 bg-raised px-3 text-xs font-semibold text-danger transition-colors hover:bg-danger-soft"
+                  >
+                    <X size={16} />
+                    <span>Dừng</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2">
+                <button
+                  onClick={() => fileInputRef.current?.click()}
+                  disabled={isImporting}
+                  title="Nạp thêm tệp TXT, DOCX hoặc EPUB"
+                  className="studio-action min-h-10 justify-center whitespace-nowrap"
+                >
+                  <FolderUp size={15} className="text-accent" />
+                  <span>{isImporting ? 'Đang nhập…' : 'Thêm tệp'}</span>
+                </button>
+                <div className="min-w-0 justify-self-center max-w-full">
+                  <TranslationStyleSelect compact value={styleChoice} autoStyle={resolveTranslationStyle(styleTags, styleNovel?.translationStyle || 'auto')} tags={styleTags} onChange={setStyleChoice} />
+                </div>
               <button
                 onClick={() => background.run('Dịch nhiều chương', handleStartBatchTranslation, { staleAfterMs: 120_000 })}
-                disabled={chapters.length === 0 || reviewBusy || saveBusy}
-                className="studio-action studio-action-primary"
+                  disabled={reviewBusy || saveBusy}
+                  className="studio-action studio-action-primary min-h-10 justify-center whitespace-nowrap"
                 title="Dịch toàn bộ chương đã thêm"
               >
                 <Play size={14} />
                 <span>Dịch tất cả</span>
               </button>
-            ) : (
-              <div className="flex min-w-0 items-center justify-center gap-1.5">
-                <button
-                  onClick={handleTogglePause}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-amber-600 hover:bg-amber-500 text-main rounded-lg text-xs font-semibold transition-colors cursor-pointer"
-                >
-                  {isPaused ? <Play size={14} /> : <Pause size={14} />}
-                  <span>{isPaused ? 'Tiếp tục' : 'Tạm dừng'}</span>
-                </button>
-                <button
-                  onClick={handleStopTranslation}
-                  className="p-1.5 bg-raised hover:bg-rose-900/70 text-rose-300 hover:text-main rounded-lg transition-colors cursor-pointer"
-                  title="Dừng tiến trình"
-                >
-                  <X size={15} />
-                </button>
               </div>
             )}
-
-
           </div>
-        </div>
+        )}
 
         {/* Thông báo tiến độ / Toast */}
         {/* Cấu hình & Nạp đầu vào */}
-        <div data-batch-toolbar="settings" className="shrink-0 min-w-0 px-3 @min-[640px]:px-6 py-3 border-b border-line/60 bg-surface/30 flex flex-wrap gap-x-4 gap-y-2 items-center text-xs">
+        {showSaveControls && (
+          <div data-batch-toolbar="settings" className="shrink-0 min-w-0 px-3 @min-[640px]:px-6 py-3 border-b border-line/60 bg-surface/30 flex flex-wrap gap-x-4 gap-y-2 items-center text-xs">
           {/* Tên truyện & Thư viện */}
           <BatchSaveRange
             key={`${chapters.length}:${chapters[0]?.id || ''}:${reviewed}`}
@@ -663,10 +675,12 @@ export const BatchTranslateView: React.FC = () => {
 
 
 
-        </div>
+          </div>
+        )}
 
         {/* Thanh trạng thái tiến độ thời gian thực */}
-        <div className="shrink-0 px-3 @min-[640px]:px-6 py-2.5 bg-surface/40 border-b border-line/60 flex flex-wrap items-center justify-between gap-3 text-xs">
+        {hasChapters && !isTranslating && (
+          <div data-batch-toolbar="chapter-tools" className="shrink-0 px-3 @min-[640px]:px-6 py-2.5 bg-surface/40 border-b border-line/60 flex flex-wrap items-center justify-between gap-3 text-xs">
           <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2 @min-[640px]:gap-4">
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-muted">Tiến độ:</span>
@@ -701,7 +715,7 @@ export const BatchTranslateView: React.FC = () => {
                   aria-label="Xóa nội dung tìm chương"
                   title="Xóa tìm kiếm"
                   onClick={() => { setSearchQuery(''); setCurrentPage(1); }}
-                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-muted hover:bg-raised hover:text-main focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
+                  className="touch-target absolute right-0 top-1/2 grid -translate-y-1/2 place-items-center rounded-lg text-muted hover:bg-raised hover:text-main focus:outline-none focus-visible:ring-1 focus-visible:ring-accent"
                 >
                   <X size={13} />
                 </button>
@@ -712,27 +726,34 @@ export const BatchTranslateView: React.FC = () => {
               <button
                 onClick={() => setPendingRemoval({ ids: selectedFilteredChapters.map(chapter => chapter.id) })}
                 disabled={isTranslating || isImporting || !selectedFilteredChapters.length}
-                className="p-1 rounded-md text-muted hover:text-rose-400 hover:bg-raised transition-colors"
+                className="p-1 rounded-md text-muted hover:text-danger hover:bg-danger-soft transition-colors"
                 title={searchQuery.trim() ? `Xóa ${selectedFilteredChapters.length} kết quả đã chọn` : `Xóa ${selectedFilteredChapters.length} chương đã chọn`}
               >
                 <Trash2 size={14} />
               </button>
             )}
           </div>
-        </div>
+          </div>
+        )}
 
         {/* Bảng danh sách chương (Phân trang 50 chương/trang) */}
         <div className="batch-chapter-list flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden px-3 @min-[640px]:px-6 py-2">
           {chapters.length === 0 ? (
-            <div className="h-full flex flex-col items-center justify-center text-center p-8 text-muted">
-              <div className="w-14 h-14 rounded-2xl bg-surface border border-line flex items-center justify-center text-muted mb-3">
-                <FileText size={28} />
-              </div>
-              <p className="text-sm font-medium text-main">Chưa có chương</p>
-              <p className="text-xs text-muted mt-1 max-w-sm">
-                Thêm tệp TXT, DOCX hoặc EPUB để bắt đầu dịch.
-              </p>
-            </div>
+            <EmptyState
+              className="h-full"
+              icon={<FileText size={28} />}
+              title="Chưa có chương"
+              description="Thêm tệp TXT, DOCX hoặc EPUB để bắt đầu dịch."
+              actions={<Button
+                variant="primary"
+                size="lg"
+                onClick={() => fileInputRef.current?.click()}
+                disabled={isImporting}
+              >
+                <FolderUp size={17} aria-hidden="true" />
+                {isImporting ? 'Đang nhập tệp…' : 'Chọn tệp để bắt đầu'}
+              </Button>}
+            />
           ) : (
             <div className="batch-chapter-scroll min-h-0 flex-1 overflow-auto rounded-xl border border-line/80 bg-surface/30">
               <table className="batch-chapter-table w-full min-w-[640px] text-left text-xs border-collapse">
@@ -759,7 +780,7 @@ export const BatchTranslateView: React.FC = () => {
                         {/* Tên file: CHỈ GỒM STT CHƯƠNG */}
                         <td className="py-2.5 px-3 font-mono font-bold text-accent">
                           {fileName}
-                          <span className={`batch-mobile-status hidden ml-1 ${chap.status === 'done' ? 'text-emerald-500' : chap.status === 'error' ? 'text-rose-500' : 'text-muted'}`} aria-label={chap.status === 'done' ? 'Đã dịch' : chap.status === 'error' ? 'Lỗi dịch' : chap.status === 'processing' ? 'Đang dịch' : 'Chưa dịch'}>●</span>
+                          <span className={`batch-mobile-status hidden ml-1 ${chap.status === 'done' ? 'text-success' : chap.status === 'error' ? 'text-danger' : 'text-muted'}`} aria-label={chap.status === 'done' ? 'Đã dịch' : chap.status === 'error' ? 'Lỗi dịch' : chap.status === 'processing' ? 'Đang dịch' : 'Chưa dịch'}>●</span>
                         </td>
 
                         {/* Tiêu đề gốc */}
@@ -782,22 +803,22 @@ export const BatchTranslateView: React.FC = () => {
                         {/* Trạng thái */}
                         <td className="py-2.5 px-3 text-center">
                           {chap.status === 'done' ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded-full">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-success bg-success-soft border border-success/40 px-2 py-0.5 rounded-full">
                               <CheckCircle size={11} />
                               Xong
                             </span>
                           ) : chap.status === 'processing' ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-accent bg-accent-soft/60 border border-accent/40 px-2 py-0.5 rounded-full animate-pulse">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-accent bg-accent-soft/60 border border-accent/40 px-2 py-0.5 rounded-full animate-pulse">
                               <Clock size={11} />
                               Đang dịch
                             </span>
                           ) : chap.status === 'error' ? (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-rose-400 bg-rose-950/60 border border-rose-800/40 px-2 py-0.5 rounded-full">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-danger bg-danger-soft border border-danger/40 px-2 py-0.5 rounded-full">
                               <AlertCircle size={11} />
                               Lỗi
                             </span>
                           ) : (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-medium text-muted bg-raised/60 px-2 py-0.5 rounded-full">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-muted bg-raised/60 px-2 py-0.5 rounded-full">
                               Chờ
                             </span>
                           )}
@@ -817,7 +838,7 @@ export const BatchTranslateView: React.FC = () => {
                             disabled={isTranslating || isImporting}
                             aria-label={`Bỏ chương ${chap.chapterNum} khỏi danh sách dịch`}
                             title="Bỏ khỏi danh sách dịch"
-                            className="ml-1 rounded-md p-1 text-muted hover:bg-raised hover:text-rose-400 disabled:opacity-30"
+                            className="ml-1 rounded-md p-1 text-muted hover:bg-danger-soft hover:text-danger disabled:opacity-30"
                           >
                             <Trash2 size={14} />
                           </button>

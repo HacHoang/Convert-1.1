@@ -199,9 +199,9 @@ export function LibraryReader({ book, chapters: unsorted, initialChapterId, onCl
   const bookmarks = state.bookmarks.filter(row => row.novelId === book.id && chapters.some(chapter => chapter.id === row.chapterId));
   const listed = search.trim() ? chapters.map((row, i) => ({ row, i })).filter(({ row, i }) => `${i + 1} ${row.title}`.toLowerCase().includes(search.toLowerCase().trim())).slice(0, 100) :
     chapters.slice(block * 100, block * 100 + 100).map((row, offset) => ({ row, i: block * 100 + offset }));
-  return <div ref={root} role="region" aria-label="Chế độ đọc truyện" className="library-reader fixed inset-0 z-40 flex min-h-0 flex-col" style={colors as React.CSSProperties}>
+  return <div ref={root} role="region" aria-label="Chế độ đọc truyện" className="library-reader absolute inset-0 z-50 flex min-h-0 min-w-0 flex-col overflow-hidden" style={colors as React.CSSProperties}>
     <header className="library-reader-header flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-line px-3 py-2" style={{ background: 'var(--ui-surface)' }}>
-      <div className="flex min-w-0 items-center gap-2"><button aria-label="Về thư viện" className="p-2" onClick={() => void close()}><ArrowLeft size={19} /></button><div className="min-w-0"><p className="truncate text-sm font-semibold">{book.title}</p><p className="truncate text-xs text-muted">{chapter?.title || 'Đang mở truyện…'}</p></div></div>
+      <div className="flex min-w-0 items-center gap-2"><button data-reader-close aria-label="Về thư viện" className="p-2" onClick={() => void close()}><ArrowLeft size={19} /></button><div className="min-w-0"><p className="truncate text-sm font-semibold">{book.title}</p><p className="truncate text-xs text-muted">{chapter?.title || 'Đang mở truyện…'}</p></div></div>
       <div className="flex items-center gap-1">
         <button className="p-2" aria-label="Danh sách chương" onClick={() => { setBlock(Math.max(0, Math.floor(index / 100))); setDrawer('chapters'); }}><List size={19} /></button>
         <button className="p-2" aria-label={currentBookmark ? 'Bỏ đánh dấu trang này' : 'Đánh dấu trang này'} onClick={() => void toggleBookmark()}>{currentBookmark ? <BookmarkCheck size={19} /> : <Bookmark size={19} />}</button>

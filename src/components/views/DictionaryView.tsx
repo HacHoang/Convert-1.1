@@ -2,7 +2,7 @@ import { loadReferenceDictionary } from '../../utils/referenceDictionary';
 import { quickTranslateOneMeaningForBatch } from '../../utils/quickTranslatorPort';
 import { DictionaryPagination } from '../DictionaryPagination';
 import { useBackgroundTasks } from '../../context/BackgroundTasks';
-import { DictionaryGroups } from '../DictionaryGroups';
+import { DictionaryGroups, DICTIONARY_TAB_LABELS, type DictionaryTab } from '../DictionaryGroups';
 import { readTextFile } from '../../utils/textFile';
 import { STYLE_LABELS, STYLE_PHRASES, stylePhraseDictionary, type TranslationStyle } from '../../utils/translationStyle';
 /**
@@ -19,6 +19,7 @@ import { STYLE_LABELS, STYLE_PHRASES, stylePhraseDictionary, type TranslationSty
  */
 
 import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { useApp, DictCategoryType } from '../../context/AppContext';
 import { NameItem } from '../../data/defaultNames';
 import { importDictionaryInBackground } from '../../utils/backgroundDictionaryImport';
@@ -27,7 +28,6 @@ import { MeaningStyleEditor, meaningRows } from '../MeaningStyleEditor';
 import { meaningStyleSnapshot, meaningStyleFallback, type MeaningKind } from '../../utils/meaningStyles';
 import { parseVietphraseMeanings } from '../../utils/translatorEngine';
 import { 
-  Database, 
   Search, 
   Plus, 
   Trash2, 
@@ -41,11 +41,12 @@ import {
   FileText,
   Layers,
   Archive,
-  RefreshCw
+  RefreshCw,
+  SlidersHorizontal,
+  MoreHorizontal,
+  MoreVertical
 } from 'lucide-react';
 
-
-type UnifiedTab = 'vietphrase' | 'names_main' | 'names_custom' | 'phienam' | 'luatnhan' | 'pronouns' | 'vietphrase_merged' | 'lacviet' | 'thieuchuu' | 'babylon' | 'ignored_chinese';
 
 const REFERENCE_TABS = {
   vietphrase_merged: { label: 'VietPhrase file gộp', file: 'Vietphrase_cho_file_g_p_ef2c75e8.txt' },
@@ -100,7 +101,8 @@ export const DictionaryView: React.FC = () => {
     dictionaryStyleRevision,
   } = useApp();
 
-  const [activeTab, setActiveTab] = useState<UnifiedTab>('vietphrase');
+  const [activeTab, setActiveTab] = useState<DictionaryTab>('vietphrase');
+  const activeTabLabel = DICTIONARY_TAB_LABELS[activeTab];
   const [referenceData, setReferenceData] = useState<Partial<Record<ReferenceTab, DictionaryRow[]>>>({});
   const [referenceError, setReferenceError] = useState('');
   const referenceTab = activeTab in REFERENCE_TABS && activeTab !== 'ignored_chinese' ? activeTab as ReferenceTab : null;
@@ -159,6 +161,9 @@ export const DictionaryView: React.FC = () => {
   }, [meaningKind, phraseStyle, dictionaryStyleRevision, currentMeaningStyles]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [isFilterSheetOpen, setIsFilterSheetOpen] = useState(false);
+  const [isManagementOpen, setIsManagementOpen] = useState(false);
+  const [rowMenuKey, setRowMenuKey] = useState<string | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(50);
   const [sortRule, setSortRule] = useState('original');
@@ -175,6 +180,23 @@ export const DictionaryView: React.FC = () => {
   // Ref cho các input file ẩn
   const singleFileInputRef = useRef<HTMLInputElement>(null);
   const allJsonFileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const closeMenus = (event: PointerEvent) => {
+      const target = event.target as Element;
+      if (!target.closest('[data-dictionary-management]')) setIsManagementOpen(false);
+      if (!target.closest('[data-dictionary-row-menu]')) setRowMenuKey(null);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      setIsManagementOpen(false);
+      setIsFilterSheetOpen(false);
+      setRowMenuKey(null);
+    };
+    document.addEventListener('pointerdown', closeMenus);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => { document.removeEventListener('pointerdown', closeMenus); document.removeEventListener('keydown', closeOnEscape); };
+  }, []);
 
   // Modal thêm mục mới
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -203,7 +225,7 @@ export const DictionaryView: React.FC = () => {
   } | null>(null);
 
   // Chuyển tab và reset trang
-  const handleTabChange = (tab: UnifiedTab) => {
+  const handleTabChange = (tab: DictionaryTab) => {
     if (isDeleting) return;
     setActiveTab(tab);
     setSearchTerm('');
@@ -211,6 +233,8 @@ export const DictionaryView: React.FC = () => {
     setCurrentPage(1);
     setEditingItem(null);
     setSelectedKeys(new Set());
+    setIsManagementOpen(false);
+    setRowMenuKey(null);
   };
 
   // 1. Dữ liệu Vietphrase gộp (DEFAULT + User)
@@ -509,17 +533,16 @@ export const DictionaryView: React.FC = () => {
     if (isReadOnly) return;
 
     let dictType: DictCategoryType = 'vietphrase';
-    let label = 'Vietphrase';
+    const label = activeTabLabel;
 
     switch (activeTab) {
-      case 'vietphrase': dictType = 'vietphrase'; label = 'Vietphrase'; break;
-      case 'names_main': dictType = 'names_main'; label = 'Names Chính'; break;
-      case 'names_custom': dictType = 'names'; label = 'Names Phụ / Cá Nhân'; break;
-      case 'luatnhan': dictType = 'luatnhan'; label = 'Luật Nhân'; break;
-      case 'pronouns': dictType = 'pronouns'; label = 'Đại Từ'; break;
-      case 'phienam': dictType = 'phienam'; label = 'Phiên âm Hán Việt'; break;
-      case 'ignored_chinese': dictType = 'ignored'; label = 'Ignored Chinese Phrases'; break;
-      case 'vietphrase_merged': label = 'VietPhrase file gộp'; break;
+      case 'vietphrase': dictType = 'vietphrase'; break;
+      case 'names_main': dictType = 'names_main'; break;
+      case 'names_custom': dictType = 'names'; break;
+      case 'luatnhan': dictType = 'luatnhan'; break;
+      case 'pronouns': dictType = 'pronouns'; break;
+      case 'phienam': dictType = 'phienam'; break;
+      case 'ignored_chinese': dictType = 'ignored'; break;
     }
 
     if (isDeleting || !window.confirm(`Xóa toàn bộ dữ liệu trong bảng ${label}, trên tất cả các trang, kể cả mục không khớp tìm kiếm/bộ lọc? Thao tác không thể hoàn tác.`)) return;
@@ -713,55 +736,6 @@ export const DictionaryView: React.FC = () => {
       />
 
       {/* HEADER: TIÊU ĐỀ & THANH THAO TÁC TOÀN CỤC (GLOBAL BATCH ACTIONS) */}
-      <div className={`px-4 py-3.5 border-b shrink-0 flex flex-wrap items-center justify-between gap-3 ${
-        isLight ? 'bg-canvas/80 border-line text-main' : isSepia ? 'bg-surface border-line text-main' : 'bg-surface border-line text-main'
-      }`}>
-        <div className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-accent/20 text-accent flex items-center justify-center border border-accent/30">
-            <Database size={18} />
-          </div>
-          <div>
-            <h1 className="text-sm font-bold tracking-tight flex items-center gap-2">
-              Cơ Sở Dữ Liệu & Từ Điển
-            </h1>
-          </div>
-        </div>
-
-        {/* Global Batch Action Buttons */}
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <button
-            disabled={isProcessing} onClick={() => { if (window.confirm('Khôi phục toàn bộ từ điển về bộ mặc định đi kèm Hermes? Các chỉnh sửa từ điển hiện tại sẽ được thay thế.')) background.run('Nạp từ điển mặc định', handleLoadAllDefaults); }}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-line text-xs font-medium text-main hover:bg-raised disabled:opacity-40"
-            title="Khôi phục bộ từ điển mặc định đi kèm Hermes"
-          >
-            <Sparkles size={13} />
-            <span>Nạp mặc định</span>
-          </button>
-
-          <button
-            disabled={isProcessing} onClick={() => background.run('Xuất bản sao lưu', handleExportAllJson)}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-all ${
-              isLight ? 'bg-surface border-line hover:bg-raised text-main' : isSepia ? 'bg-surface border-line hover:bg-surface text-main' : 'bg-surface border-line hover:bg-hover text-main'
-            }`}
-            title="Xuất toàn bộ tất cả bảng từ điển ra tệp JSON sao lưu"
-          >
-            <Download size={13} />
-            <span>Xuất Hết</span>
-          </button>
-
-          <button
-            disabled={isProcessing} onClick={() => allJsonFileInputRef.current?.click()}
-            className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium border cursor-pointer transition-all ${
-              isLight ? 'bg-surface border-line hover:bg-raised text-main' : isSepia ? 'bg-surface border-line hover:bg-surface text-main' : 'bg-surface border-line hover:bg-hover text-main'
-            }`}
-            title="Nhập khôi phục toàn bộ từ tệp JSON sao lưu"
-          >
-            <Upload size={13} />
-            <span>Nhập Hết</span>
-          </button>
-        </div>
-      </div>
-
       <DictionaryGroups value={activeTab} onChange={handleTabChange} counts={{
         ...Object.fromEntries(Object.entries(referenceData).map(([key, rows]) => [key, rows?.length])),
         vietphrase: fullVietphrase.length,
@@ -773,108 +747,52 @@ export const DictionaryView: React.FC = () => {
         ignored_chinese: ignoredPhrasesList.length,
       }} />
 
-      {/* PER-TAB ACTION TOOLBAR: TÌM KIẾM, IMPORT/EXPORT FILE TXT VÀ THÊM MỚI */}
-      <div className={`px-4 py-2.5 border-b shrink-0 flex flex-wrap items-center justify-between gap-2 text-xs ${
-        isLight ? 'bg-surface border-line' : isSepia ? 'bg-surface border-line' : 'bg-surface border-line'
-      }`}>
-        <div className="flex items-center gap-2 flex-1 min-w-0 flex-wrap basis-full @min-[768px]/app:basis-auto">
-          {/* Ô tìm kiếm */}
-          <div className="relative flex-1 min-w-[100px]">
-            <Search size={14} className="absolute left-2.5 top-1/2 -translate-y-1/2 opacity-40" />
-            <input
-              type="text"
-              value={searchTerm}
-              onChange={(e) => { setSearchTerm(e.target.value); setCurrentPage(1); }}
-              placeholder={`Tìm trong ${activeTab === 'vietphrase' ? 'Vietphrase' : activeTab === 'names_main' ? 'Names chính' : activeTab === 'names_custom' ? 'Names cá nhân' : 'bảng hiện tại'}...`}
-              className={`w-full pl-8 pr-3 py-1.5 rounded-lg border text-xs outline-none transition-colors ${
-                isLight ? 'bg-raised border-line focus:border-accent' : isSepia ? 'bg-surface border-line focus:border-accent text-main' : 'bg-surface border-line focus:border-accent text-main'
-              }`}
-            />
-            {searchTerm && (
-              <button 
-                onClick={() => setSearchTerm('')} 
-                className="absolute right-2 top-1/2 -translate-y-1/2 opacity-40 hover:opacity-80 cursor-pointer"
-              >
-                <X size={12} />
-              </button>
-            )}
-          </div>
-
-          {/* Phân loại danh mục (chỉ khi xem Names cá nhân) */}
-          {meaningKind && <select aria-label="Lọc từ điển theo văn phong" title="Văn phong" value={phraseStyle} onChange={event => { setPhraseStyle(event.target.value as typeof phraseStyle); setCurrentPage(1); }} className="max-w-[150px] rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-main">
-            <option value="all">Mọi văn phong</option><option value="unclassified">Chưa phân loại</option>
-            {Object.entries(STYLE_LABELS).filter(([key]) => key !== 'auto').map(([key, label]) => <option key={key} value={key}>{label}</option>)}
-          </select>}
-          {activeTab === 'names_custom' && (
-            <select
-              value={selectedCategory}
-              onChange={(e) => { setSelectedCategory(e.target.value); setCurrentPage(1); }}
-              className={`px-2 py-1.5 rounded-lg border text-xs outline-none cursor-pointer ${
-                isLight ? 'bg-raised border-line' : isSepia ? 'bg-surface border-line text-main' : 'bg-surface border-line text-main'
-              }`}
-            >
-              <option value="all">Tất cả loại</option>
-              <option value="Nhân vật">Nhân vật</option>
-              <option value="Địa danh">Địa danh</option>
-              <option value="Tông môn">Tông môn</option>
-              <option value="Binh khí">Binh khí</option>
-              <option value="Công pháp">Công pháp</option>
-              <option value="Khác">Khác</option>
-            </select>
-          )}
+      {/* UNIFIED ACTION TOOLBAR: TÌM KIẾM, BỘ LỌC, THÊM VÀ QUẢN LÝ */}
+      <div data-dictionary-toolbar className="sticky top-0 z-20 flex min-h-[52px] shrink-0 items-center gap-2 border-b border-line bg-surface px-2.5 py-1.5 @min-[768px]/app:px-4">
+        <div className="relative min-w-0 flex-1">
+          <Search size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
+          <input aria-label={`Tìm trong ${activeTabLabel}`} type="search" value={searchTerm} onChange={event => { setSearchTerm(event.target.value); setCurrentPage(1); }} placeholder={`Tìm trong ${activeTabLabel}...`} className="h-10 w-full rounded-xl border border-line bg-canvas pl-9 pr-9 text-sm text-main outline-none focus:border-accent" />
+          {searchTerm && <button type="button" aria-label="Xóa tìm kiếm" onClick={() => setSearchTerm('')} className="absolute right-0 top-0 flex h-10 w-10 items-center justify-center text-muted hover:text-main"><X size={15} /></button>}
         </div>
-
-        {/* Nút hành động riêng cho tệp hiện tại */}
-        <select aria-label="Sắp xếp từ điển" value={sortRule} onChange={event => { setSortRule(event.target.value); setCurrentPage(1); }} className="min-w-0 max-w-[96px] @min-[768px]/app:max-w-[180px] rounded-lg border border-line bg-surface px-2 py-1.5 text-xs text-main">
-          <option value="original">Thứ tự gốc</option><option value="source-asc">Từ gốc: tăng dần</option><option value="source-desc">Từ gốc: giảm dần</option><option value="length-desc">Từ dài trước</option><option value="length-asc">Từ ngắn trước</option><option value="meaning-asc">Nghĩa Việt: A–Z</option><option value="meaning-desc">Nghĩa Việt: Z–A</option>
-        </select>
-        {sorting && <span role="status" className="text-xs text-muted">Đang sắp xếp…</span>}
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            aria-label="Nhập TXT" disabled={isReadOnly || isProcessing || tableLoading} onClick={() => singleFileInputRef.current?.click()}
-            className={`flex items-center gap-1 px-1.5 @min-[768px]/app:px-2.5 py-1.5 rounded-lg border cursor-pointer hover:border-accent/50 transition-colors ${
-              isLight ? 'bg-canvas border-line text-main' : isSepia ? 'bg-surface border-line text-main' : 'bg-surface border-line text-main'
-            }`}
-            title="Nhập tệp .txt riêng cho bảng này"
-          >
-            <Upload size={12} />
-            <span>Nhập<span className="hidden @min-[768px]/app:inline"> TXT</span></span>
+        <button type="button" aria-label="Lọc và sắp xếp" aria-expanded={isFilterSheetOpen} onClick={() => setIsFilterSheetOpen(true)} className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-line text-muted hover:bg-raised hover:text-main">
+          <SlidersHorizontal size={17} />
+          {(phraseStyle !== 'all' || selectedCategory !== 'all' || sortRule !== 'original') && <span className="absolute right-1.5 top-1.5 h-1.5 w-1.5 rounded-full bg-accent" aria-hidden="true" />}
+        </button>
+        <button type="button" aria-label="Thêm mục từ điển" disabled={isReadOnly || isProcessing || tableLoading} onClick={() => setIsAddModalOpen(true)} className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent text-main shadow-xs disabled:opacity-40"><Plus size={18} /></button>
+        <div data-dictionary-management className="relative shrink-0">
+          <button type="button" aria-label="Quản lý từ điển" aria-expanded={isManagementOpen} onClick={() => setIsManagementOpen(value => !value)} className="flex h-10 w-10 items-center justify-center rounded-xl border border-line text-muted hover:bg-raised hover:text-main">
+            <MoreHorizontal size={19} />
           </button>
-
-          <button
-            aria-label="Xuất TXT" onClick={handleExportCurrentTab}
-            className={`flex items-center gap-1 px-1.5 @min-[768px]/app:px-2.5 py-1.5 rounded-lg border cursor-pointer hover:border-accent/50 transition-colors ${
-              isLight ? 'bg-canvas border-line text-main' : isSepia ? 'bg-surface border-line text-main' : 'bg-surface border-line text-main'
-            }`}
-            title="Xuất tệp .txt chuẩn QuickTranslator cho bảng này"
-          >
-            <Download size={12} />
-            <span>Xuất<span className="hidden @min-[768px]/app:inline"> TXT</span></span>
-          </button>
-
-          <button
-            disabled={isReadOnly || isProcessing || tableLoading} onClick={() => setIsAddModalOpen(true)}
-            className="flex items-center gap-1 px-1.5 @min-[768px]/app:px-2.5 py-1.5 rounded-lg bg-accent hover:bg-accent text-main font-medium cursor-pointer shadow-xs transition-colors"
-          >
-            <Plus size={13} />
-            <span>Thêm</span>
-          </button>
-
-          {false && !isReadOnly && (
-            <div className="basis-full flex justify-end border-t border-line pt-2">
-            <button
-              onClick={handleClearCurrentTab}
-              disabled={isDeleting || isProcessing || tableLoading}
-              className="p-1.5 rounded-lg text-muted hover:text-red-400 hover:bg-red-950/30 transition-colors cursor-pointer"
-              title="Xóa trắng bảng này"
-              aria-label="Xóa toàn bộ bảng từ điển"
-            >
-              <Trash2 size={13} />
-            </button>
-            </div>
-          )}
+          {isManagementOpen && <div role="menu" aria-label="Quản lý từ điển" className="absolute right-0 top-full z-40 mt-1.5 w-64 overflow-hidden rounded-xl border border-line bg-surface p-1.5 text-xs text-main shadow-xl">
+            <button role="menuitem" disabled={isReadOnly || isProcessing || tableLoading} onClick={() => { setIsManagementOpen(false); singleFileInputRef.current?.click(); }} className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left hover:bg-raised disabled:opacity-40"><Upload size={15} /><span>Nhập TXT vào bảng này</span></button>
+            <button role="menuitem" disabled={tableLoading} onClick={() => { setIsManagementOpen(false); handleExportCurrentTab(); }} className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left hover:bg-raised disabled:opacity-40"><Download size={15} /><span>Xuất bảng này thành TXT</span></button>
+            <div className="my-1 border-t border-line" />
+            <button role="menuitem" disabled={isProcessing} onClick={() => { setIsManagementOpen(false); background.run('Xuất bản sao lưu', handleExportAllJson); }} className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left hover:bg-raised disabled:opacity-40"><Archive size={15} /><span>Xuất bản sao lưu JSON</span></button>
+            <button role="menuitem" disabled={isProcessing} onClick={() => { setIsManagementOpen(false); allJsonFileInputRef.current?.click(); }} className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left hover:bg-raised disabled:opacity-40"><Upload size={15} /><span>Khôi phục từ JSON</span></button>
+            <div className="my-1 border-t border-line" />
+            <button role="menuitem" disabled={isProcessing} onClick={() => { setIsManagementOpen(false); if (window.confirm('Đặt lại toàn bộ từ điển về mặc định?')) background.run('Đặt lại từ điển', resetDictionaries); }} className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-danger hover:bg-raised disabled:opacity-40"><RotateCcw size={15} /><span>Đặt lại từ điển</span></button>
+            {!isReadOnly && <button role="menuitem" disabled={isDeleting || isProcessing || tableLoading} onClick={() => { setIsManagementOpen(false); void handleClearCurrentTab(); }} className="flex h-10 w-full items-center gap-2.5 rounded-lg px-3 text-left text-danger hover:bg-raised disabled:opacity-40"><Trash2 size={15} /><span>Xóa bảng hiện tại</span></button>}
+          </div>}
         </div>
       </div>
+
+      {isFilterSheetOpen && createPortal(<div data-dictionary-filter-sheet className="absolute inset-0 z-[70] flex items-end justify-center overflow-hidden bg-black/55 p-2 @min-[768px]/app:items-center" onClick={() => setIsFilterSheetOpen(false)}>
+        <div role="dialog" aria-modal="true" aria-labelledby="dictionary-filter-title" className="max-h-[calc(100%-1rem)] w-full overflow-y-auto rounded-2xl border border-line bg-surface p-4 text-main shadow-2xl @min-[768px]/app:max-w-md" onClick={event => event.stopPropagation()}>
+          <div className="mb-4 flex items-center justify-between">
+            <h2 id="dictionary-filter-title" className="text-base font-semibold">Lọc và sắp xếp</h2>
+            <button type="button" aria-label="Đóng bộ lọc" onClick={() => setIsFilterSheetOpen(false)} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-main"><X size={18} /></button>
+          </div>
+          <div className="space-y-3">
+            {meaningKind && <label className="block text-xs font-medium text-muted"><span className="mb-1.5 block">Văn phong</span><select aria-label="Lọc từ điển theo văn phong" value={phraseStyle} onChange={event => { setPhraseStyle(event.target.value as typeof phraseStyle); setCurrentPage(1); }} className="h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-main"><option value="all">Mọi văn phong</option><option value="unclassified">Chưa phân loại</option>{Object.entries(STYLE_LABELS).filter(([key]) => key !== 'auto').map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>}
+            {activeTab === 'names_custom' && <label className="block text-xs font-medium text-muted"><span className="mb-1.5 block">Phân loại tên</span><select aria-label="Lọc theo phân loại tên" value={selectedCategory} onChange={event => { setSelectedCategory(event.target.value); setCurrentPage(1); }} className="h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-main"><option value="all">Tất cả loại</option><option value="Nhân vật">Nhân vật</option><option value="Địa danh">Địa danh</option><option value="Tông môn">Tông môn</option><option value="Binh khí">Binh khí</option><option value="Công pháp">Công pháp</option><option value="Khác">Khác</option></select></label>}
+            <label className="block text-xs font-medium text-muted"><span className="mb-1.5 block">Sắp xếp</span><select aria-label="Sắp xếp từ điển" value={sortRule} onChange={event => { setSortRule(event.target.value); setCurrentPage(1); }} className="h-11 w-full rounded-xl border border-line bg-canvas px-3 text-sm text-main"><option value="original">Thứ tự gốc</option><option value="source-asc">Từ gốc: tăng dần</option><option value="source-desc">Từ gốc: giảm dần</option><option value="length-desc">Từ dài trước</option><option value="length-asc">Từ ngắn trước</option><option value="meaning-asc">Nghĩa Việt: A–Z</option><option value="meaning-desc">Nghĩa Việt: Z–A</option></select></label>
+          </div>
+          <div className="mt-5 grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => { setPhraseStyle('all'); setSelectedCategory('all'); setSortRule('original'); setCurrentPage(1); }} className="h-11 rounded-xl border border-line text-sm font-medium text-main hover:bg-raised">Đặt lại</button>
+            <button type="button" onClick={() => setIsFilterSheetOpen(false)} className="h-11 rounded-xl bg-accent text-sm font-semibold text-main">Áp dụng</button>
+          </div>
+        </div>
+      </div>, document.getElementById('app-frame') || document.body)}
 
       {referenceTab && <p className="px-4 py-2 text-xs text-muted">{referenceTab === 'vietphrase_merged' ? 'Bản file gộp lưu riêng trên thiết bị • Có thể sửa, xóa và xuất .txt. Nhập vào bảng Vietphrase nếu muốn dùng để dịch.' : 'Tệp tham khảo gốc • Chỉ đọc, tìm kiếm và xuất .txt.'}</p>}
       {activeTab === 'ignored_chinese' && <p className="px-4 py-2 text-xs text-muted">Các cụm đang được bỏ qua khi dịch • Nghĩa tiếng Việt được dịch tự động để tra cứu • Sửa hoặc xóa sẽ cập nhật danh sách trên thiết bị.</p>}
@@ -883,7 +801,7 @@ export const DictionaryView: React.FC = () => {
         <div className="px-4 py-2 bg-accent-soft/90 border-b border-accent/80 text-accent text-xs flex items-center justify-between gap-3 animate-in fade-in slide-in-from-top-1 duration-150">
           <div className="flex items-center gap-2">
             <span className="font-semibold text-main">Đã chọn {selectedKeys.size} từ</span>
-            <span className="text-[11px] opacity-75">trong bảng {activeTab}</span>
+            <span className="text-xs opacity-75">trong bảng {activeTab}</span>
           </div>
 
           <div className="flex items-center gap-2">
@@ -896,7 +814,7 @@ export const DictionaryView: React.FC = () => {
             <button
               onClick={handleRequestBulkDelete}
               disabled={isDeleting || isProcessing}
-              className="px-3 py-1 rounded-md bg-rose-600 hover:bg-rose-500 text-main font-semibold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
+              className="px-3 py-1 rounded-md bg-danger hover:brightness-105 text-on-accent font-semibold text-xs flex items-center gap-1.5 shadow-xs cursor-pointer transition-colors"
             >
               <Trash2 size={13} />
               <span>Xóa {selectedKeys.size} từ đã chọn</span>
@@ -915,7 +833,7 @@ export const DictionaryView: React.FC = () => {
         ) : (
           <div className="text-xs font-mono">
             {/* Table Header: Cột Chọn tất cả, Từ tiếng Trung, Nghĩa tiếng Việt, Thao tác */}
-            <div className={`flex items-center gap-2.5 py-1.5 px-2 border-b text-[11px] font-semibold opacity-70 ${
+            <div className={`hidden items-center gap-2.5 py-1.5 px-2 border-b text-xs font-semibold opacity-70 @min-[768px]/app:flex ${
               isLight ? 'border-line text-main' : isSepia ? 'border-line text-main' : 'border-line text-muted'
             }`}>
               <input 
@@ -939,7 +857,7 @@ export const DictionaryView: React.FC = () => {
                   type="button"
                   onClick={handleRequestBulkDelete}
                   disabled={selectedKeys.size === 0 || isDeleting || isProcessing || tableLoading}
-                  className="rounded p-1 text-muted transition-colors hover:bg-red-950/30 hover:text-red-400"
+                  className="rounded p-1 text-muted transition-colors hover:bg-danger-soft hover:text-danger"
                   title={selectedKeys.size ? `Xóa ${selectedKeys.size.toLocaleString('vi-VN')} mục đã chọn` : 'Chọn mục để xóa'}
                   aria-label={selectedKeys.size ? `Xóa ${selectedKeys.size} mục đã chọn` : 'Chọn mục để xóa'}
                 >
@@ -957,7 +875,8 @@ export const DictionaryView: React.FC = () => {
                 return (
                   <div 
                     key={`${item.chinese}-${idx}`}
-                    className={`py-2 px-2 flex flex-wrap items-center justify-between gap-3 transition-colors rounded-lg group ${
+                    data-dictionary-row
+                    className={`dictionary-row transition-colors rounded-lg group ${
                       isChecked 
                         ? 'bg-accent-soft/30' 
                         : isLight ? 'hover:bg-raised' : isSepia ? 'hover:bg-surface/40' : 'hover:bg-raised/30'
@@ -970,14 +889,15 @@ export const DictionaryView: React.FC = () => {
                       onChange={() => toggleSelectKey(item.chinese)}
                       disabled={isReadOnly || isDeleting}
                       aria-label={`Chọn ${item.chinese}`}
-                      className="rounded border-line bg-raised text-accent w-3.5 h-3.5 cursor-pointer shrink-0"
+                      className="dictionary-row-select rounded border-line bg-raised text-accent w-3.5 h-3.5 cursor-pointer shrink-0"
                     />
 
                     {/* Cột Từ gốc tiếng Trung - Có thể sửa khi bấm nút Sửa */}
-                    <div className="w-1/3 min-w-[120px] break-words whitespace-normal flex flex-wrap items-center gap-2 font-ui font-medium text-sm">
+                    <div className="dictionary-row-source break-words whitespace-normal flex flex-wrap items-center gap-2 font-ui font-medium text-sm">
                       {isEditing ? (
                         <input
                           type="text"
+                          aria-label="Sửa từ gốc tiếng Trung"
                           value={editingItem.editChinese}
                           onChange={(e) => setEditingItem({ ...editingItem, editChinese: e.target.value })}
                           className="w-full px-2 py-1 rounded bg-surface border border-accent text-xs text-accent font-ui outline-none"
@@ -987,12 +907,12 @@ export const DictionaryView: React.FC = () => {
                         <>
                           <span className="text-accent font-semibold">{item.chinese}</span>
                           {(item as any).isCustom && (
-                            <span className="text-[10px] text-amber-400 font-normal px-1 py-0.2 rounded bg-amber-950/50 border border-amber-800/40">
+                            <span className="text-xs text-warning font-normal px-1 py-0.2 rounded bg-warning-soft border border-warning/40">
                               Cá nhân
                             </span>
                           )}
                           {(item as any).category && (
-                            <span className="text-[10px] opacity-60 font-normal">
+                            <span className="text-xs opacity-60 font-normal">
                               · {(item as any).category}
                             </span>
                           )}
@@ -1001,11 +921,12 @@ export const DictionaryView: React.FC = () => {
                     </div>
 
                     {/* Cột Nghĩa Tiếng Việt / Bản Dịch - Có thể sửa khi bấm nút Sửa */}
-                    <div className="flex-1 min-w-0 font-ui">
+                    <div className="dictionary-row-meaning flex-1 min-w-0 font-ui">
                       {isEditing ? (
                         <div className="flex items-center gap-1.5">
                           <input
                             type="text"
+                            aria-label="Sửa nghĩa tiếng Việt"
                             value={editingItem.editViet}
                             disabled={activeTab === 'ignored_chinese'}
                             onChange={(e) => setEditingItem({ ...editingItem, editViet: e.target.value })}
@@ -1016,6 +937,7 @@ export const DictionaryView: React.FC = () => {
                           />
                           <button
                             onClick={handleSaveEdit}
+                            aria-label="Lưu thay đổi mục từ điển"
                             className="p-1 rounded bg-accent text-main hover:bg-accent cursor-pointer"
                             title="Lưu thay đổi cả tiếng Trung và tiếng Việt"
                           >
@@ -1036,14 +958,24 @@ export const DictionaryView: React.FC = () => {
                       )}
                     </div>
 
-                    {meaningKind && <div className="order-last w-full min-w-0 shrink-0 font-ui @min-[768px]/app:order-none @min-[768px]/app:w-60">
-                      <button type="button" aria-label={`Phân loại văn phong cho ${item.chinese}`} onClick={() => setStyleEditor({ kind: meaningKind, chinese: item.chinese, raw: item.vietnamese })} className="w-full rounded-lg border border-line/70 px-2 py-1.5 text-left text-[11px] text-muted hover:bg-raised hover:text-main">
+                    {meaningKind && <div className="dictionary-row-style hidden w-full min-w-0 shrink-0 font-ui @min-[768px]/app:block @min-[768px]/app:w-60">
+                      <button type="button" aria-label={`Phân loại văn phong cho ${item.chinese}`} onClick={() => setStyleEditor({ kind: meaningKind, chinese: item.chinese, raw: item.vietnamese })} className="w-full rounded-lg border border-line/70 px-2 py-1.5 text-left text-xs text-muted hover:bg-raised hover:text-main">
                         {rowMeanings.slice(0, 2).map(row => <span key={row.meaning} className="mb-1 flex min-w-0 flex-wrap items-center gap-1 last:mb-0"><span className="max-w-full truncate font-medium text-main">{row.meaning || '(Lược bỏ)'}</span>{row.styles.length ? row.styles.slice(0, 2).map(style => <span key={style} className="rounded border border-line bg-raised px-1.5 py-0.5 text-accent">{STYLE_LABELS[style]}</span>) : <span>· Gắn văn phong</span>}{row.styles.length > 2 && <span>+{row.styles.length - 2}</span>}</span>)}
                         {rowMeanings.length > 2 && <span className="mt-1 block text-accent">Xem tất cả {rowMeanings.length} nghĩa</span>}
                       </button>
                     </div>}
+                    {!isEditing && !isReadOnly && <div data-dictionary-row-menu className="dictionary-row-menu relative @min-[768px]/app:hidden">
+                      <button type="button" aria-label={`Thao tác cho ${item.chinese}`} aria-expanded={rowMenuKey === item.chinese} onClick={() => setRowMenuKey(current => current === item.chinese ? null : item.chinese)} className="flex h-10 w-10 items-center justify-center rounded-xl text-muted hover:bg-raised hover:text-main">
+                        <MoreVertical size={17} />
+                      </button>
+                      {rowMenuKey === item.chinese && <div role="menu" aria-label={`Thao tác cho ${item.chinese}`} className="absolute right-full top-0 z-30 mr-1 w-36 rounded-xl border border-line bg-surface p-1.5 text-xs text-main shadow-xl">
+                        {meaningKind && <button role="menuitem" onClick={() => { setRowMenuKey(null); setStyleEditor({ kind: meaningKind, chinese: item.chinese, raw: item.vietnamese }); }} className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-raised"><Sparkles size={14} /><span>Văn phong</span></button>}
+                        <button role="menuitem" onClick={() => { setRowMenuKey(null); setEditingItem({ originalChinese: item.chinese, editChinese: item.chinese, editViet: item.vietnamese, id: (item as any).id }); }} className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left hover:bg-raised"><Edit2 size={14} /><span>Chỉnh sửa</span></button>
+                        <button role="menuitem" onClick={() => { setRowMenuKey(null); handleRequestDeleteItem(item.chinese); }} className="flex h-10 w-full items-center gap-2 rounded-lg px-2.5 text-left text-danger hover:bg-raised"><Trash2 size={14} /><span>Xóa mục</span></button>
+                      </div>}
+                    </div>}
                     {/* Cột Nút Hành Động (Sửa cả 2 từ / Xóa có xác nhận) */}
-                    <div className="flex items-center gap-1 opacity-100 @min-[768px]/app:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0 w-16 justify-end">
+                    <div className="hidden items-center gap-1 opacity-100 @min-[768px]/app:flex @min-[768px]/app:opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity shrink-0 w-16 justify-end">
                       {!isEditing && !isReadOnly && (
                         <button
                           onClick={() => {
@@ -1064,7 +996,7 @@ export const DictionaryView: React.FC = () => {
                       {!isReadOnly && (
                         <button
                           onClick={() => handleRequestDeleteItem(item.chinese)}
-                          className="p-1 text-muted hover:text-red-400 hover:bg-raised rounded cursor-pointer"
+                          className="p-1 text-muted hover:text-danger hover:bg-danger-soft rounded cursor-pointer"
                           title="Xóa mục này (kèm xác nhận)"
                         >
                           <Trash2 size={13} />
@@ -1084,16 +1016,17 @@ export const DictionaryView: React.FC = () => {
       {/* MODAL: THÊM MỤC MỚI VÀO BẢNG ĐANG CHỌN */}
       {isAddModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className={`w-full max-w-md p-5 rounded-2xl shadow-2xl border text-sm space-y-4 animate-in zoom-in-95 duration-150 ${
+          <div role="dialog" aria-modal="true" aria-labelledby="dictionary-add-title" className={`w-full max-w-md p-5 rounded-2xl shadow-2xl border text-sm space-y-4 animate-in zoom-in-95 duration-150 ${
             isLight ? 'bg-surface border-line text-main' : isSepia ? 'bg-surface border-line text-main' : 'bg-surface border-line text-main'
           }`}>
             <div className="flex items-center justify-between border-b pb-3 border-line">
-              <h3 className="font-bold text-base flex items-center gap-2">
+              <h3 id="dictionary-add-title" className="font-bold text-base flex items-center gap-2">
                 <Plus size={16} className="text-accent" />
-                Thêm Mục Mới Vào {activeTab === 'vietphrase' ? 'Vietphrase' : activeTab === 'names_custom' ? 'Names Cá Nhân' : activeTab === 'luatnhan' ? 'Luật Nhân' : 'Từ Điển'}
+                Thêm mục mới vào {activeTabLabel}
               </h3>
               <button 
                 onClick={() => setIsAddModalOpen(false)} 
+                aria-label="Đóng cửa sổ thêm mục"
                 className="p-1 text-muted hover:text-main rounded cursor-pointer"
               >
                 <X size={16} />
@@ -1105,9 +1038,9 @@ export const DictionaryView: React.FC = () => {
                 <label className="block text-xs font-medium opacity-70 mb-1">Từ gốc tiếng Trung / Cấu trúc:</label>
                 <input
                   type="text"
+                  aria-label="Từ gốc tiếng Trung hoặc cấu trúc"
                   value={newKey}
                   onChange={(e) => setNewKey(e.target.value)}
-                  placeholder={activeTab === 'luatnhan' ? 'Ví dụ: 在{0}的面前' : 'Ví dụ: 萧炎 hoặc 了'}
                   className={`w-full px-3 py-2 rounded-lg border text-sm outline-none ${
                     isLight ? 'bg-raised border-line' : isSepia ? 'bg-surface border-line' : 'bg-surface border-line text-main'
                   }`}
@@ -1119,15 +1052,15 @@ export const DictionaryView: React.FC = () => {
                 <label className="block text-xs font-medium opacity-70 mb-1">Nghĩa tiếng Việt / Mẫu dịch:</label>
                 <input
                   type="text"
+                  aria-label="Nghĩa tiếng Việt hoặc mẫu dịch"
                   value={newVal}
                   onChange={(e) => setNewVal(e.target.value)}
-                  placeholder={activeTab === 'luatnhan' ? 'Ví dụ: trước mặt {0}' : 'Ví dụ: Tiêu Viêm hoặc /liễu/rồi'}
                   className={`w-full px-3 py-2 rounded-lg border text-sm outline-none ${
                     isLight ? 'bg-raised border-line' : isSepia ? 'bg-surface border-line' : 'bg-surface border-line text-main'
                   }`}
                 />
-                <p className="text-[11px] opacity-50 mt-1">
-                  Phân tách các nghĩa bằng dấu gạch chéo <code>/</code> (vd: <code>/liễu/rồi</code>)
+                <p className="text-xs opacity-50 mt-1">
+                  Phân tách các nghĩa bằng dấu gạch chéo <code>/</code>
                 </p>
               </div>}
 
@@ -1163,7 +1096,7 @@ export const DictionaryView: React.FC = () => {
                 onClick={handleAddNewEntry}
                 className="px-4 py-1.5 rounded-lg bg-accent hover:bg-accent text-main text-xs font-semibold cursor-pointer shadow-sm"
               >
-                Lưu vào Từ Điển
+                Lưu vào {activeTabLabel}
               </button>
             </div>
           </div>
@@ -1173,15 +1106,15 @@ export const DictionaryView: React.FC = () => {
       {/* MODAL XÁC NHẬN XÓA TỪ ĐIỂN TÙY BIẾN KÈM SỐ LƯỢNG */}
       {deleteConfirmModal && deleteConfirmModal.isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="w-full max-w-sm rounded-2xl bg-surface border border-line p-5 text-main shadow-2xl space-y-4">
+          <div role="dialog" aria-modal="true" aria-labelledby="dictionary-delete-title" className="w-full max-w-sm rounded-2xl bg-surface border border-line p-5 text-main shadow-2xl space-y-4">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-raised border border-line text-danger flex items-center justify-center shrink-0">
                 <Trash2 size={20} />
               </div>
               <div>
-                <h3 className="font-bold text-sm text-main">Xác Nhận Xóa Từ Điển</h3>
+                <h3 id="dictionary-delete-title" className="font-bold text-base text-main">Xóa mục khỏi {activeTabLabel}</h3>
                 <p className="text-xs text-muted mt-0.5">
-                  {deleteConfirmModal.count > 1 ? `Xóa ${deleteConfirmModal.count} từ đã chọn` : 'Xóa 1 từ khỏi từ điển'}
+                  {deleteConfirmModal.count > 1 ? `Xóa ${deleteConfirmModal.count} mục đã chọn` : `Xóa 1 mục khỏi ${activeTabLabel}`}
                 </p>
               </div>
             </div>
@@ -1189,11 +1122,11 @@ export const DictionaryView: React.FC = () => {
             <div className="text-xs text-main leading-relaxed bg-canvas/80 p-3 rounded-xl border border-line">
               {deleteConfirmModal.count === 1 ? (
                 <p>
-                  Bạn có chắc chắn muốn xóa từ <strong className="text-accent font-bold">"{deleteConfirmModal.sampleTitle}"</strong> khỏi từ điển không?
+                  Bạn có chắc chắn muốn xóa mục <strong className="text-accent font-bold">"{deleteConfirmModal.sampleTitle}"</strong> khỏi {activeTabLabel} không?
                 </p>
               ) : (
                 <p>
-                  Bạn có chắc chắn muốn xóa toàn bộ <strong className="text-rose-400 font-bold">{deleteConfirmModal.count}</strong> từ đã chọn khỏi từ điển không? Thao tác này sẽ cập nhật cơ sở dữ liệu và không thể hoàn tác.
+                  Bạn có chắc chắn muốn xóa toàn bộ <strong className="text-danger font-bold">{deleteConfirmModal.count}</strong> mục đã chọn khỏi {activeTabLabel} không? Thao tác này sẽ cập nhật cơ sở dữ liệu và không thể hoàn tác.
                 </p>
               )}
             </div>
@@ -1208,7 +1141,7 @@ export const DictionaryView: React.FC = () => {
               <button
                 onClick={handleConfirmDelete}
                 disabled={isDeleting || isProcessing}
-                className="px-4 py-2 bg-rose-600 hover:bg-rose-500 text-main rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2 bg-danger hover:brightness-105 text-on-accent rounded-xl text-xs font-semibold shadow-xs transition-colors flex items-center gap-1.5 cursor-pointer"
               >
                 <Trash2 size={13} />
                 <span>Xác nhận xóa {deleteConfirmModal.count > 1 ? `(${deleteConfirmModal.count})` : ''}</span>
