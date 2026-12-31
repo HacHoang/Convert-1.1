@@ -5,7 +5,7 @@ Cloudflare Pages lấy mã từ nhánh `main` của repository [HacHoang/Convert
 ## Thiết lập lần đầu
 
 1. Đăng nhập [Cloudflare Dashboard](https://dash.cloudflare.com/), vào **Workers & Pages → Create → Pages → Import an existing Git repository**. Kết nối GitHub và chọn `HacHoang/Convert-1.1`.
-2. Chọn **production branch `main`**, **build command `npm run build`**, **output directory `dist`**, **root directory** để trống. Dùng Node.js 22 hoặc mới hơn.
+2. Chọn **production branch `main`**, **build command `npm ci && npm run build`**, **output directory `dist`**, **root directory** để trống. Dùng Node.js 22 hoặc mới hơn. Vì repository còn `bun.lock` cũ, đặt thêm biến build `SKIP_DEPENDENCY_INSTALL=1` để Cloudflare không tự chạy Bun trước lệnh npm.
 3. Trong **Settings → Variables and Secrets** của Pages, đặt cả Production và Preview:
    - `GOOGLE_CLIENT_ID`: OAuth Client ID loại Web application trong Google Auth Platform.
    - `AUTH_COOKIE_SECRET`: chuỗi bí mật ngẫu nhiên ít nhất 32 ký tự; tạo riêng và **không** đưa vào GitHub. Có thể tạo bằng `node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"` trên máy của bạn.
