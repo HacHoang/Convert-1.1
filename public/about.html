@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Hermes · Đọc và dịch truyện</title>
+  <meta name="description" content="Hermes giúp đọc truyện chữ, dịch truyện tiếng Trung sang tiếng Việt bằng từ điển cá nhân và quản lý thư viện truyện trên thiết bị." />
+  <style>
+    :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; color: #242b30; background: #f7f4ee; }
+    * { box-sizing: border-box; }
+    body { margin: 0; }
+    main { max-width: 760px; margin: 0 auto; padding: clamp(40px, 9vw, 96px) 20px 64px; }
+    a { color: #176b72; text-underline-offset: 3px; }
+    a:hover { color: #0f4f55; }
+    a:focus-visible { outline: 3px solid #176b72; outline-offset: 3px; border-radius: 3px; }
+    .eyebrow { color: #176b72; font-size: .82rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    h1 { font-size: clamp(2.2rem, 8vw, 4rem); line-height: 1.08; margin: 12px 0 20px; }
+    h2 { font-size: 1.2rem; margin: 36px 0 8px; }
+    p { max-width: 65ch; }
+    .lead { font-size: 1.15rem; }
+    .actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin: 32px 0 48px; }
+    .button { display: inline-block; padding: 11px 19px; border-radius: 10px; color: #fff; background: #176b72; font-weight: 700; text-decoration: none; }
+    .button:hover { color: #fff; background: #0f4f55; }
+    .muted { color: #5c666b; }
+    footer { border-top: 1px solid #c8ceca; margin-top: 48px; padding-top: 20px; font-size: .94rem; }
+    @media (prefers-color-scheme: dark) {
+      :root { color: #e7e8e4; background: #161d21; }
+      a, .eyebrow { color: #79cbd0; }
+      a:hover { color: #a2e2e5; }
+      a:focus-visible { outline-color: #79cbd0; }
+      .button { color: #102024; background: #79cbd0; }
+      .button:hover { color: #102024; background: #a2e2e5; }
+      .muted { color: #a6b0b2; }
+      footer { border-color: #485254; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="eyebrow">Ứng dụng đọc truyện</div>
+    <h1>Hermes</h1>
+    <p class="lead">Hermes giúp bạn đọc truyện chữ, dịch truyện tiếng Trung sang tiếng Việt bằng từ điển cá nhân và quản lý thư viện truyện ngay trên thiết bị.</p>
+    <p>Bạn có thể nhập truyện, chỉnh từ điển, lưu chương và đọc lại trong ứng dụng. Các tính năng chính không yêu cầu đăng nhập. Đăng nhập Google là tùy chọn và hiện chỉ dùng để hiển thị tài khoản, không đồng bộ truyện giữa các thiết bị.</p>
+    <div class="actions">
+      <a class="button" href="/">Mở Hermes</a>
+      <a href="/privacy">Đọc quyền riêng tư</a>
+    </div>
+    <h2>Dữ liệu của bạn</h2>
+    <p>Truyện, từ điển và cài đặt được giữ trong dữ liệu cục bộ của trình duyệt/ứng dụng. Bạn có thể xuất bản sao lưu từ phần Cài đặt. Tính năng dịch bằng Gemini chỉ gửi văn bản tới Google khi bạn chủ động dùng tính năng đó với khóa API của mình.</p>
+    <footer>
+      <span class="muted">Hermes · Đọc và dịch truyện</span><br />
+      Liên hệ: <a href="mailto:readerheadless@gmail.com">readerheadless@gmail.com</a>
+    </footer>
+  </main>
+</body>
+</html>
