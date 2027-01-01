@@ -1,0 +1,16 @@
+:root[data-theme="dark"] { color: #ece7df; background: #1e1a18; color-scheme: dark; }
+:root[data-theme="dark"] a, :root[data-theme="dark"] .eyebrow { color: #dda48d; }
+:root[data-theme="dark"] a:hover { color: #edc4af; }
+:root[data-theme="dark"] a:focus-visible { outline-color: #dda48d; }
+:root[data-theme="dark"] .button { color: #1e1a18; background: #dda48d; }
+:root[data-theme="dark"] .button:hover { color: #1e1a18; background: #edc4af; }
+:root[data-theme="dark"] .muted, :root[data-theme="dark"] .brand small { color: #c6b8ad; }
+:root[data-theme="dark"] footer { border-color: #57463d; }
+:root[data-theme="light"], :root[data-theme="sepia"] { color: #30251f; background: #f8f5f0; color-scheme: light; }
+:root[data-theme="light"] a, :root[data-theme="sepia"] a, :root[data-theme="light"] .eyebrow, :root[data-theme="sepia"] .eyebrow { color: #a44f38; }
+:root[data-theme="light"] a:hover, :root[data-theme="sepia"] a:hover { color: #86402f; }
+:root[data-theme="light"] a:focus-visible, :root[data-theme="sepia"] a:focus-visible { outline-color: #a44f38; }
+:root[data-theme="light"] .button, :root[data-theme="sepia"] .button { color: #fff; background: #a44f38; }
+:root[data-theme="light"] .button:hover, :root[data-theme="sepia"] .button:hover { color: #fff; background: #86402f; }
+:root[data-theme="light"] .muted, :root[data-theme="sepia"] .muted, :root[data-theme="light"] .brand small, :root[data-theme="sepia"] .brand small { color: #675950; }
+:root[data-theme="light"] footer, :root[data-theme="sepia"] footer { border-color: #e2d5c9; }

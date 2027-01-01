@@ -18,6 +18,21 @@ import { BackgroundTasks } from './context/BackgroundTasks';
 import { WordInspectModal } from './components/WordInspectModal';
 import { PrimaryNavigation } from './components/PrimaryNavigation';
 
+const pageTitles = {
+  batch: ['Dịch hàng loạt', 'Nhập nhiều chương, kiểm tra bản dịch và lưu truyện theo từng bước.'],
+  library: ['Thư viện của bạn', 'Tiếp tục đọc và quản lý những truyện đã lưu trên thiết bị.'],
+  dictionary: ['Từ điển', 'Tra cứu và điều chỉnh cách Hermes dịch tên riêng, từ ngữ.'],
+  settings: ['Cài đặt', 'Chỉnh giao diện, kiểu chữ, giọng đọc và dữ liệu của bạn.'],
+} as const;
+
+function PageHeading({ page }: { page: keyof typeof pageTitles }) {
+  return <div className="app-page-heading">
+    <p>HERMES · {page === 'batch' ? 'CÔNG CỤ DỊCH' : page === 'library' ? 'GÓC ĐỌC TRUYỆN' : page === 'dictionary' ? 'CÁ NHÂN HÓA BẢN DỊCH' : 'TÙY CHỈNH'}</p>
+    <h2>{pageTitles[page][0]}</h2>
+    <span>{pageTitles[page][1]}</span>
+  </div>;
+}
+
 const MainLayout: React.FC = () => {
   const { activeTab, settings } = useApp();
   const mountedTabs = useRef(new Set([activeTab]));
@@ -26,22 +41,19 @@ const MainLayout: React.FC = () => {
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
     document.documentElement.style.colorScheme = theme === 'dark' ? 'dark' : 'light';
+    localStorage.setItem('hermes.webTheme', theme);
   }, [theme]);
-
-  const isMobileFrame = settings.displayMode === 'mobile_frame';
+  useEffect(() => {
+    document.title = activeTab === 'translate' ? 'Hermes 1.2' : `${pageTitles[activeTab][0]} · Hermes 1.2`;
+  }, [activeTab]);
 
   return (
     <div data-theme={theme} className="studio-ui min-h-screen w-full flex items-center justify-center bg-canvas text-main selection:bg-accent-soft transition-colors duration-200 font-ui antialiased">
-      {/* Container: either mobile frame or full responsive */}
       <div 
         id="app-frame"
-        className={`@container/app relative isolate w-full flex flex-col h-screen overflow-hidden ${activeTab === 'translate' ? 'reading-first-active' : ''} ${
-          isMobileFrame 
-            ? 'max-w-md max-h-[92vh] rounded-3xl border border-neutral-700/80 overflow-hidden my-auto'
-            : 'max-w-[1600px] mx-auto border-x border-neutral-800/60'
-        }`}
+        className={`@container/app relative isolate w-full flex flex-col h-screen overflow-hidden max-w-[1600px] mx-auto ${activeTab === 'translate' ? 'reading-first-active' : ''}`}
       >
-        {/* Top App Bar & Simulated Android Status Bar (Tích hợp Menu 3 gạch Side Drawer) */}
+        {/* Compact mobile header; desktop navigation is handled by the sidebar. */}
         <BackgroundTasks>
           <div className="flex min-h-0 flex-1">
             <PrimaryNavigation variant="desktop" />
@@ -51,10 +63,10 @@ const MainLayout: React.FC = () => {
               {/* Tab View Container - Tràn toàn bộ chiều cao màn hình */}
               <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
                 {mountedTabs.current.has('translate') && <div className={activeTab === 'translate' ? 'flex min-h-0 flex-1' : 'hidden'}><TranslateView /></div>}
-                {mountedTabs.current.has('batch') && <div className={activeTab === 'batch' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><BatchTranslateView /></React.Suspense></div>}
-                {mountedTabs.current.has('library') && <div className={activeTab === 'library' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><LibraryView /></React.Suspense></div>}
-                {mountedTabs.current.has('dictionary') && <div className={activeTab === 'dictionary' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><DictionaryView /></React.Suspense></div>}
-                {mountedTabs.current.has('settings') && <div className={activeTab === 'settings' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><SettingsView /></React.Suspense></div>}
+                {mountedTabs.current.has('batch') && <div className={activeTab === 'batch' ? 'app-page-shell' : 'hidden'}><PageHeading page="batch" /><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><BatchTranslateView /></React.Suspense></div>}
+                {mountedTabs.current.has('library') && <div className={activeTab === 'library' ? 'app-page-shell' : 'hidden'}><PageHeading page="library" /><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><LibraryView /></React.Suspense></div>}
+                {mountedTabs.current.has('dictionary') && <div className={activeTab === 'dictionary' ? 'app-page-shell' : 'hidden'}><PageHeading page="dictionary" /><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><DictionaryView /></React.Suspense></div>}
+                {mountedTabs.current.has('settings') && <div className={activeTab === 'settings' ? 'app-page-shell' : 'hidden'}><PageHeading page="settings" /><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><SettingsView /></React.Suspense></div>}
               </main>
               <PrimaryNavigation variant="mobile" />
             </div>

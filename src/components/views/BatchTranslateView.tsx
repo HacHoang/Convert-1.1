@@ -768,7 +768,7 @@ export const BatchTranslateView: React.FC = () => {
                     <th className="py-2.5 px-3 w-20 text-center">Thao tác</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-neutral-800/60 font-reading">
+                <tbody className="divide-y divide-line font-reading">
                   {displayedChapters.map((chap) => {
                     const fileName = exportNames.get(chap.id);
                     return (

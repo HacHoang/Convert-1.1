@@ -44,7 +44,7 @@ app.whenReady().then(async () => {
   if (!address || typeof address === 'string') throw new Error('Không mở được Hermes.');
   const origin = `http://127.0.0.1:${address.port}`;
   main = new BrowserWindow({ width: 1200, height: 820, minWidth: 360, autoHideMenuBar: true,
-    icon: path.join(root, 'dist/assets/brand/hermes-raven-taskbar.ico'),
+    icon: path.join(root, 'dist/assets/brand/hermes-wing.ico'),
     webPreferences: { preload: path.join(root, 'desktop/preload.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true } });
   main.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   main.webContents.on('will-navigate', (event, url) => { if (new URL(url).origin !== origin) event.preventDefault(); });

@@ -866,7 +866,7 @@ export const DictionaryView: React.FC = () => {
               </div>
             </div>
 
-            <div className="divide-y divide-neutral-800/40">
+            <div className="divide-y divide-line">
               {paginatedData.map((item, idx) => {
                 const isEditing = editingItem?.originalChinese === item.chinese;
                 const isChecked = selectedKeys.has(item.chinese);

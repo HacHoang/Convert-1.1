@@ -124,6 +124,12 @@ export function parseChapterHeader(title: string): { prefix: string; name: strin
 
 export type AppTheme = 'light' | 'dark' | 'sepia' | 'system';
 export type AppTab = 'translate' | 'batch' | 'library' | 'dictionary' | 'settings';
+const TAB_PATHS: Record<AppTab, string> = { translate: '/', batch: '/batch', library: '/library', dictionary: '/dictionary', settings: '/settings' };
+const tabFromPath = (): AppTab => {
+  const path = window.location.pathname.replace(/\/$/, '') || '/';
+  return (Object.keys(TAB_PATHS) as AppTab[]).find(tab => TAB_PATHS[tab] === path) || 'translate';
+};
+const hasWebRoutes = () => window.location.protocol === 'https:' || window.location.protocol === 'http:';
 
 export interface AppSettings {
   translationStyle?: TranslationStyle;
@@ -131,7 +137,6 @@ export interface AppSettings {
   fontSize: number;
   lineHeight: number;
   fontFamily: 'reading';
-  displayMode: 'responsive' | 'mobile_frame';
   prioritizeNames: boolean;
   quickTranslationAlgorithm: 0 | 1 | 2;
   quickVietphraseWrapType: 0 | 1 | 2 | 3;
@@ -285,7 +290,6 @@ const DEFAULT_SETTINGS: AppSettings = {
   fontSize: 16,
   lineHeight: 1.7,
   fontFamily: 'reading',
-  displayMode: 'responsive',
   prioritizeNames: true,
   quickTranslationAlgorithm: 1,
   quickVietphraseWrapType: 0,
@@ -297,6 +301,7 @@ const DEFAULT_SETTINGS: AppSettings = {
 const normalizeSettings = (value?: Partial<AppSettings> | Record<string, unknown>): AppSettings => {
   const legacy = { ...(value || {}) } as Record<string, unknown>;
   delete legacy.desktopTranslationEngine;
+  delete legacy.displayMode;
   if (legacy.fontFamily === 'sans' || legacy.fontFamily === 'serif') legacy.fontFamily = 'reading';
   if (legacy.fontFamily !== undefined && legacy.fontFamily !== 'reading') delete legacy.fontFamily;
   return { ...DEFAULT_SETTINGS, ...legacy } as AppSettings;
@@ -340,7 +345,19 @@ const normalizeLibraryData = (library: LibraryData): LibraryData => {
 const AppContext = createContext<AppContextType | null>(null);
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [activeTab, setActiveTab] = useState<AppTab>('translate');
+  const [activeTab, setActiveTabState] = useState<AppTab>(() => hasWebRoutes() ? tabFromPath() : 'translate');
+  const setActiveTab = useCallback((tab: AppTab) => {
+    setActiveTabState(tab);
+    if (hasWebRoutes() && window.location.pathname !== TAB_PATHS[tab]) {
+      window.history.pushState({ hermesTab: tab }, '', TAB_PATHS[tab]);
+    }
+  }, []);
+  useEffect(() => {
+    if (!hasWebRoutes()) return;
+    const handleHistory = () => setActiveTabState(tabFromPath());
+    window.addEventListener('popstate', handleHistory);
+    return () => window.removeEventListener('popstate', handleHistory);
+  }, []);
 
   // Load Names cá nhân / phụ
   const [namesList, setNamesList] = useState<NameItem[]>(INITIAL_NAMES);
@@ -1385,7 +1402,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   if (storageError) return <div role="alert" className="p-6">Không mở được dữ liệu: {storageError}. Hãy kiểm tra dung lượng và quyền lưu trữ rồi tải lại trang.</div>;
   if (!storageReady) return <div role="status" className="app-loading-screen">
     <div className="app-loading-card">
-      <img src="/assets/brand/hermes-raven-mark.svg" alt="" />
+      <img src="/assets/brand/hermes-wing.png" alt="" />
       <strong>Hermes <small>1.2</small></strong>
       <div className="app-loading-track" aria-hidden="true"><span /></div>
       <p>{dictionaryLoadStatus || 'Đang mở dữ liệu…'}</p>

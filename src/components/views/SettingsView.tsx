@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { useApp } from '../../context/AppContext';
+import { useApp, type AppTheme } from '../../context/AppContext';
 import { useBackgroundTasks } from '../../context/BackgroundTasks';
 import { speechService } from '../../utils/speechEngine';
 import { Button, Panel, Select, Toggle, buttonClassName } from '../ui/primitives';
@@ -15,7 +15,9 @@ import {
   RotateCcw,
   Check,
   Download,
-  Upload
+  Upload,
+  Palette,
+  Type
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
@@ -32,6 +34,20 @@ export const SettingsView: React.FC = () => {
   const background = useBackgroundTasks();
 
   const [testSpeechPlaying, setTestSpeechPlaying] = useState(false);
+  const [readerPalette, setReaderPalette] = useState<'paper' | 'ink'>(() => {
+    if (localStorage.getItem('hermes.readerPaletteManual') === 'true') return localStorage.getItem('hermes.readerPalette') === 'ink' ? 'ink' : 'paper';
+    return settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'ink' : 'paper';
+  });
+  const changeReaderPalette = (palette: 'paper' | 'ink', manual = true) => {
+    setReaderPalette(palette);
+    localStorage.setItem('hermes.readerPalette', palette);
+    localStorage.setItem('hermes.readerPaletteManual', String(manual));
+    window.dispatchEvent(new Event('hermes:reader-palette-setting'));
+  };
+  const changeTheme = (theme: AppTheme) => {
+    updateSettings({ theme });
+    changeReaderPalette(theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'ink' : 'paper', false);
+  };
   useEffect(() => () => speechService.stop(), []);
 
   const handleTestTTS = () => {
@@ -78,7 +94,36 @@ export const SettingsView: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-surface text-main p-4 sm:p-6 space-y-5 max-w-4xl mx-auto w-full">
+    <div className="app-settings-content flex-1 overflow-y-auto bg-canvas text-main p-4 sm:p-6 space-y-5 max-w-4xl mx-auto w-full">
+      <Panel className="p-4 sm:p-5 space-y-5">
+        <div className="flex items-center gap-2 font-semibold text-main"><Palette size={19} className="text-accent" /><h3>Giao diện và kiểu chữ</h3></div>
+        <label className="block space-y-2">
+          <span className="block text-sm font-medium">Màu giao diện</span>
+          <Select fullWidth value={settings.theme} onChange={event => changeTheme(event.target.value as AppTheme)}>
+            <option value="light">Sáng · giấy ấm</option><option value="dark">Tối</option><option value="sepia">Giấy sepia</option><option value="system">Theo thiết bị</option>
+          </Select>
+        </label>
+        <label className="block space-y-2">
+          <span className="block text-sm font-medium">Nền đọc truyện</span>
+          <Select fullWidth value={readerPalette} onChange={event => changeReaderPalette(event.target.value as 'paper' | 'ink')}>
+            <option value="paper">Giấy ấm</option><option value="ink">Nền tối</option>
+          </Select>
+        </label>
+        <div className="grid gap-5 sm:grid-cols-2">
+          <label className="block space-y-2">
+            <span className="flex items-center justify-between gap-2 text-sm font-medium"><span className="flex items-center gap-2"><Type size={17} /> Cỡ chữ đọc truyện</span><output>{settings.fontSize}px</output></span>
+            <input type="range" min="13" max="26" step="1" value={settings.fontSize} onChange={event => updateSettings({ fontSize: Number(event.target.value) })} className="w-full accent-accent" />
+          </label>
+          <label className="block space-y-2">
+            <span className="flex items-center justify-between gap-2 text-sm font-medium"><span>Giãn dòng</span><output>{settings.lineHeight}×</output></span>
+            <input type="range" min="1.4" max="2" step="0.1" value={settings.lineHeight} onChange={event => updateSettings({ lineHeight: Number(event.target.value) })} className="w-full accent-accent" />
+          </label>
+        </div>
+        <label className="flex min-h-11 items-center justify-between gap-3 text-sm font-medium">
+          <span>Màu chữ khi đọc truyện</span>
+          <span className="flex items-center gap-2"><input type="color" value={settings.customTextColor || '#a44f38'} onChange={event => updateSettings({ customTextColor: event.target.value })} aria-label="Chọn màu chữ" />{settings.customTextColor && <Button size="sm" onClick={() => updateSettings({ customTextColor: '' })}>Theo giao diện</Button>}</span>
+        </label>
+      </Panel>
       {/* Quy tắc dịch & Engine */}
       <Panel className="p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 text-main font-medium text-xs tracking-wide uppercase">

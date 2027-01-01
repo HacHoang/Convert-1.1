@@ -7,39 +7,45 @@
   <title>Hermes · Đọc và dịch truyện</title>
   <meta name="description" content="Hermes giúp đọc truyện chữ, dịch truyện tiếng Trung sang tiếng Việt bằng từ điển cá nhân và quản lý thư viện truyện trên thiết bị." />
   <style>
-    :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; color: #242b30; background: #f7f4ee; }
+    :root { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; line-height: 1.65; color: #30251f; background: #f8f5f0; }
     * { box-sizing: border-box; }
     body { margin: 0; }
     main { max-width: 760px; margin: 0 auto; padding: clamp(40px, 9vw, 96px) 20px 64px; }
-    a { color: #176b72; text-underline-offset: 3px; }
-    a:hover { color: #0f4f55; }
-    a:focus-visible { outline: 3px solid #176b72; outline-offset: 3px; border-radius: 3px; }
-    .eyebrow { color: #176b72; font-size: .82rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
-    h1 { font-size: clamp(2.2rem, 8vw, 4rem); line-height: 1.08; margin: 12px 0 20px; }
+    a { color: #a44f38; text-underline-offset: 3px; }
+    a:hover { color: #86402f; }
+    a:focus-visible { outline: 3px solid #a44f38; outline-offset: 3px; border-radius: 3px; }
+    .eyebrow { color: #a44f38; font-size: .82rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
+    .brand { display: flex; align-items: center; gap: .25rem; font: 700 1.5rem Georgia, serif; }
+    .brand img { width: 2.5rem; height: 2.5rem; object-fit: contain; }
+    .brand small { color: #675950; font: 500 .6em system-ui, sans-serif; }
+    h1 { font: 700 clamp(2.2rem, 8vw, 4rem)/1.08 Georgia, serif; margin: 48px 0 20px; }
     h2 { font-size: 1.2rem; margin: 36px 0 8px; }
     p { max-width: 65ch; }
     .lead { font-size: 1.15rem; }
     .actions { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; margin: 32px 0 48px; }
-    .button { display: inline-block; padding: 11px 19px; border-radius: 10px; color: #fff; background: #176b72; font-weight: 700; text-decoration: none; }
-    .button:hover { color: #fff; background: #0f4f55; }
-    .muted { color: #5c666b; }
-    footer { border-top: 1px solid #c8ceca; margin-top: 48px; padding-top: 20px; font-size: .94rem; }
+    .button { display: inline-block; padding: 11px 19px; border-radius: 10px; color: #fff; background: #a44f38; font-weight: 700; text-decoration: none; }
+    .button:hover { color: #fff; background: #86402f; }
+    .muted { color: #675950; }
+    footer { border-top: 1px solid #e2d5c9; margin-top: 48px; padding-top: 20px; font-size: .94rem; }
     @media (prefers-color-scheme: dark) {
-      :root { color: #e7e8e4; background: #161d21; }
-      a, .eyebrow { color: #79cbd0; }
-      a:hover { color: #a2e2e5; }
-      a:focus-visible { outline-color: #79cbd0; }
-      .button { color: #102024; background: #79cbd0; }
-      .button:hover { color: #102024; background: #a2e2e5; }
-      .muted { color: #a6b0b2; }
-      footer { border-color: #485254; }
+      :root { color: #ece7df; background: #1e1a18; }
+      a, .eyebrow { color: #dda48d; }
+      a:hover { color: #edc4af; }
+      a:focus-visible { outline-color: #dda48d; }
+      .button { color: #1e1a18; background: #dda48d; }
+      .button:hover { color: #1e1a18; background: #edc4af; }
+      .muted { color: #c6b8ad; }
+      footer { border-color: #57463d; }
     }
   </style>
+  <link rel="stylesheet" href="/legal-theme.css" />
+  <script src="/legal-theme.js" defer></script>
 </head>
 <body>
   <main>
     <div class="eyebrow">Ứng dụng đọc truyện</div>
-    <h1>Hermes</h1>
+    <div class="brand"><img src="/assets/brand/hermes-wing.png" alt="" /> <span>Hermes <small>1.2</small></span></div>
+    <h1>Đọc và dịch truyện dễ dàng</h1>
     <p class="lead">Hermes giúp bạn đọc truyện chữ, dịch truyện tiếng Trung sang tiếng Việt bằng từ điển cá nhân và quản lý thư viện truyện ngay trên thiết bị.</p>
     <p>Bạn có thể nhập truyện, chỉnh từ điển, lưu chương và đọc lại trong ứng dụng. Các tính năng chính không yêu cầu đăng nhập. Đăng nhập Google là tùy chọn và hiện chỉ dùng để hiển thị tài khoản, không đồng bộ truyện giữa các thiết bị.</p>
     <div class="actions">

@@ -14,15 +14,8 @@ import { createPortal } from 'react-dom';
 import { HelpDialog } from './HelpDialog';
 import { ApiKeyDialog } from './ApiKeyDialog';
 import { AccountAccess } from './AccountAccess';
-import { useApp, AppTheme, AppTab } from '../context/AppContext';
+import { useApp, AppTab } from '../context/AppContext';
 import { 
-  Smartphone, 
-  Monitor, 
-  Sun, 
-  Moon, 
-  MonitorCog,
-  BookOpen,
-  Type,
   Menu,
   X,
   Languages,
@@ -30,8 +23,6 @@ import {
   BookMarked,
   Settings,
   ChevronRight,
-  Palette,
-  Check,
   Bell,
   Search,
   KeyRound,
@@ -60,8 +51,6 @@ const tabLabels: Record<AppTab, string> = {
 
 export const AndroidHeader: React.FC = () => {
   const { 
-    settings, 
-    updateSettings, 
     activeTab, 
     setActiveTab,
     namesList,
@@ -76,14 +65,12 @@ export const AndroidHeader: React.FC = () => {
   } = useApp();
 
 
-  const [isAaMenuOpen, setIsAaMenuOpen] = useState(false);
-  const [isThemeMenuOpen, setIsThemeMenuOpen] = useState(false);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   useEffect(() => {
-    const openReadingSettings = () => { setIsThemeMenuOpen(false); setIsAaMenuOpen(true); };
+    const openReadingSettings = () => setActiveTab('settings');
     window.addEventListener('hermes:open-reading-settings', openReadingSettings);
     return () => window.removeEventListener('hermes:open-reading-settings', openReadingSettings);
-  }, []);
+  }, [setActiveTab]);
 
   // Popups bên trong Drawer
   const [isGearMenuOpen, setIsGearMenuOpen] = useState(false);
@@ -96,10 +83,6 @@ export const AndroidHeader: React.FC = () => {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
 
-  const aaMenuRef = useRef<HTMLDivElement>(null);
-  const themeMenuRef = useRef<HTMLDivElement>(null);
-  const aaBtnRef = useRef<HTMLButtonElement>(null);
-  const themeBtnRef = useRef<HTMLButtonElement>(null);
   const gearMenuRef = useRef<HTMLDivElement>(null);
   const accountMenuRef = useRef<HTMLDivElement>(null);
   const notificationsRef = useRef<HTMLDivElement>(null);
@@ -138,24 +121,6 @@ export const AndroidHeader: React.FC = () => {
         setIsSearchOpen(false);
       }
       if (
-        isAaMenuOpen &&
-        aaMenuRef.current &&
-        !aaMenuRef.current.contains(target) &&
-        aaBtnRef.current &&
-        !aaBtnRef.current.contains(target)
-      ) {
-        setIsAaMenuOpen(false);
-      }
-      if (
-        isThemeMenuOpen &&
-        themeMenuRef.current &&
-        !themeMenuRef.current.contains(target) &&
-        themeBtnRef.current &&
-        !themeBtnRef.current.contains(target)
-      ) {
-        setIsThemeMenuOpen(false);
-      }
-      if (
         isGearMenuOpen &&
         gearMenuRef.current &&
         !gearMenuRef.current.contains(target)
@@ -174,8 +139,6 @@ export const AndroidHeader: React.FC = () => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         if (isDrawerOpen) closeDrawer();
-        setIsAaMenuOpen(false);
-        setIsThemeMenuOpen(false);
         setIsGearMenuOpen(false);
         setIsAccountMenuOpen(false);
         setIsNotificationsOpen(false);
@@ -190,25 +153,7 @@ export const AndroidHeader: React.FC = () => {
       document.removeEventListener('mousedown', handleClickOutside);
       window.removeEventListener('keydown', handleKeyDown);
     };
-  }, [isAaMenuOpen, isThemeMenuOpen, isGearMenuOpen, isAccountMenuOpen, isDrawerOpen]);
-
-  // Toggle Aa popup
-  const toggleAaMenu = () => {
-    setIsThemeMenuOpen(false);
-    setIsAaMenuOpen(prev => !prev);
-  };
-
-  // Toggle Theme popup
-  const toggleThemeMenu = () => {
-    setIsAaMenuOpen(false);
-    setIsThemeMenuOpen(prev => !prev);
-  };
-
-  const toggleDisplayMode = () => {
-    updateSettings({
-      displayMode: settings.displayMode === 'mobile_frame' ? 'responsive' : 'mobile_frame'
-    });
-  };
+  }, [isGearMenuOpen, isAccountMenuOpen, isDrawerOpen]);
 
   const handleSelectNav = (tab: AppTab, _title?: string) => {
     setActiveTab(tab);
@@ -232,321 +177,13 @@ export const AndroidHeader: React.FC = () => {
     } catch (error) { showToast(error instanceof Error ? error.message : 'Không đăng xuất được.', true); }
   };
 
-  const themes = [
-    { id: 'light' as AppTheme, label: 'Sáng', icon: Sun },
-    { id: 'dark' as AppTheme, label: 'Tối', icon: Moon },
-    { id: 'sepia' as AppTheme, label: 'Giấy', icon: BookOpen },
-    { id: 'system' as AppTheme, label: 'Theo hệ thống', icon: MonitorCog },
-  ];
-  const ThemeIcon = themes.find(theme => theme.id === settings.theme)?.icon || MonitorCog;
-  const headerControlClass = (open: boolean) => 'inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ' + (open ? 'bg-accent-soft border-accent/40 text-accent' : 'bg-transparent border-transparent text-muted hover:bg-hover hover:text-main');
-
-  const PRESET_TEXT_COLORS = [
-    { label: 'Mặc định', value: '', bg: 'bg-hover' },
-    { label: 'Trắng tinh', value: '#ffffff', bg: 'bg-surface' },
-    { label: 'Trắng dịu', value: '#e4e4e7', bg: 'bg-raised' },
-    { label: 'Hổ phách', value: '#fde68a', bg: 'bg-amber-200' },
-    { label: 'Xanh lơ', value: '#a5f3fc', bg: 'bg-accent-soft' },
-    { label: 'Xanh lá', value: '#bbf7d0', bg: 'bg-emerald-200' },
-    { label: 'Sepia', value: '#43302b', bg: 'bg-surface' },
-    { label: 'Đen mun', value: '#18181b', bg: 'bg-surface' },
-  ];
-
   return (
-    <header className="shrink-0 bg-surface border-b border-line text-main select-none relative z-[45]">
-      {/* Main App Bar */}
-      <div className="flex items-center justify-between gap-2 px-3 sm:px-4 py-2">
-        {/* Bên Trái: Nút Menu 3 gạch và tên ứng dụng */}
-        <div className="flex min-w-0 items-center gap-2.5">
-          {/* Nút Menu 3 gạch mở Navigation Drawer */}
-          <button
-            ref={drawerTriggerRef}
-            data-drawer-trigger
-            onClick={() => setIsDrawerOpen(true)}
-            className="w-8 h-8 shrink-0 rounded-lg bg-raised hover:bg-hover text-main hover:text-main border border-line transition-all flex items-center justify-center shadow-2xs cursor-pointer group @min-[768px]/app:hidden"
-            title="Mở menu danh mục điều hướng"
-            aria-label="Mở menu"
-          >
-            <Menu size={18} className="group-hover:scale-105 transition-transform" />
-          </button>
-
-          {/* Tên ứng dụng có chiều rộng cố định theo mức thu nhỏ nhất của khung Tiếng Trung */}
-          <div className="flex min-w-0 shrink-0 items-center gap-1 select-none">
-            <img src="/assets/brand/hermes-raven-mark.svg" alt="Hermes" className="h-7 w-7 shrink-0 object-contain" />
-            <h1 className="truncate text-base font-semibold tracking-tight text-main leading-tight">
-              Hermes <small className="brand-version">1.2</small>
-            </h1>
-          </div>
-
-          <div
-            data-mobile-section-title
-            title={tabLabels[activeTab]}
-            className="flex h-6 min-w-0 items-center border-l border-line pl-3 text-xs font-medium text-muted"
-          >
-            <span className="truncate">{tabLabels[activeTab]}</span>
-          </div>
-
-        </div>
-
-        <div data-background-task-slot className="min-w-0 flex-1 max-w-60 has-[[role=progressbar]]:min-w-12"><BackgroundTaskIndicator /></div>
-        {/* Bên Phải: Aa Button + Theme Button + Display Mode Toggle */}
-        <div className="flex shrink-0 items-center gap-1 sm:gap-1.5 relative">
-          {/* Nút Menu Popup Aa (Cài đặt kiểu chữ & cỡ chữ) */}
-          <button
-            ref={aaBtnRef}
-            aria-expanded={isAaMenuOpen}
-            aria-controls="typography-popover"
-            onClick={toggleAaMenu}
-            className={headerControlClass(isAaMenuOpen)}
-            title="Cài đặt kiểu chữ và cỡ chữ"
-            aria-label="Cài đặt kiểu chữ"
-          >
-            <Type size={18} strokeWidth={1.75} aria-hidden="true" />
-          </button>
-
-          {/* Nút Theme Popup: Giao diện. Popup được neo vào chính nút này. */}
-          <div className="relative flex shrink-0">
-            <button
-              ref={themeBtnRef}
-              aria-expanded={isThemeMenuOpen}
-              aria-controls="theme-popover"
-              onClick={toggleThemeMenu}
-              className={headerControlClass(isThemeMenuOpen)}
-              title="Giao diện"
-              aria-label="Giao diện"
-            >
-              <ThemeIcon size={18} strokeWidth={1.75} aria-hidden="true" />
-            </button>
-
-            {isThemeMenuOpen && (
-              <div
-                id="theme-popover"
-                ref={themeMenuRef}
-                className="absolute right-0 top-[calc(100%+0.5rem)] z-50 box-border w-64 max-w-[calc(100vw-1rem)] overflow-hidden rounded-xl border border-line bg-surface p-2.5 text-main shadow-2xl animate-in fade-in zoom-in-95 duration-150 origin-top-right"
-              >
-                <div className="mb-1 flex items-center justify-between border-b border-line/80 px-1.5 pb-2">
-                  <div className="flex items-center gap-2">
-                    <Palette size={14} className="text-accent" />
-                    <span className="text-xs font-semibold text-main">Giao diện</span>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setIsThemeMenuOpen(false)}
-                    className="rounded-md p-1 text-muted transition-colors hover:text-main"
-                    title="Đóng"
-                    aria-label="Đóng menu giao diện"
-                  >
-                    <X size={14} />
-                  </button>
-                </div>
-
-                <div className="space-y-1">
-                  {themes.map(t => {
-                    const isSelected = settings.theme === t.id;
-                    return (
-                      <button
-                        key={t.id}
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          updateSettings({ theme: t.id });
-                          setIsThemeMenuOpen(false);
-                        }}
-                        className={`flex min-w-0 w-full items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition-colors cursor-pointer ${
-                          isSelected
-                            ? 'bg-raised/90 border-accent/60 text-main shadow-xs'
-                            : 'bg-surface/60 border-line/80 text-main hover:bg-raised/60 hover:text-main hover:border-line'
-                        }`}
-                        title={t.label}
-                      >
-                        <div className="flex min-w-0 items-center gap-2.5">
-                          <t.icon size={18} strokeWidth={1.75} className="shrink-0 text-muted" aria-hidden="true" />
-                          <span className="truncate text-xs font-medium tracking-tight">{t.label}</span>
-                        </div>
-                        <span className="grid h-4 w-4 shrink-0 place-items-center" aria-hidden="true">
-                          {isSelected && <Check size={14} className="text-accent" strokeWidth={2.5} />}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Nút Khung điện thoại / Toàn màn hình */}
-          <button
-            data-display-mode-toggle
-            onClick={toggleDisplayMode}
-            className="p-1.5 rounded-lg text-muted hover:text-main hover:bg-raised transition-colors hidden sm:block border border-transparent hover:border-line"
-            title={settings.displayMode === 'mobile_frame' ? 'Toàn màn hình' : 'Khung điện thoại'}
-            aria-label={settings.displayMode === 'mobile_frame' ? 'Chuyển sang toàn màn hình' : 'Chuyển sang khung điện thoại'}
-          >
-            {settings.displayMode === 'mobile_frame' ? <Monitor size={16} /> : <Smartphone size={16} />}
-          </button>
-        </div>
+    <header className="app-mobile-header">
+      <div className="app-mobile-header-inner">
+        <button ref={drawerTriggerRef} data-drawer-trigger type="button" onClick={() => setIsDrawerOpen(true)} aria-label="Mở menu" className="app-mobile-menu"><Menu size={22} aria-hidden="true" /></button>
+        <div className="app-mobile-brand"><img src="/assets/brand/hermes-wing.png" alt="" /><strong>Hermes <small className="brand-version">1.2</small></strong></div>
+        <div data-background-task-slot className="app-mobile-task"><BackgroundTaskIndicator /></div>
       </div>
-
-      {/* POPUP 1: Tùy Chỉnh Kiểu Chữ & Cỡ Chữ (Aa) */}
-      {isAaMenuOpen && (
-        <div 
-          id="typography-popover" ref={aaMenuRef}
-          className="absolute right-3 top-full mt-2 w-72 rounded-xl bg-surface/98 backdrop-blur-md border border-line shadow-2xl p-3 text-main z-50 animate-in fade-in zoom-in-95 duration-150 space-y-3"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between pb-2 border-b border-line/80">
-            <div className="flex items-center gap-2">
-              <Type size={14} className="text-accent" />
-              <span className="text-xs font-semibold text-main">Kiểu chữ &amp; Cỡ chữ</span>
-            </div>
-            <button
-              onClick={() => setIsAaMenuOpen(false)}
-              className="p-1 text-muted hover:text-main rounded-md cursor-pointer transition-colors"
-              title="Đóng"
-            >
-              <X size={14} />
-            </button>
-          </div>
-
-          {/* 1. Cỡ chữ */}
-          <div>
-            <div className="flex items-center justify-between text-xs text-muted mb-1.5">
-              <span>Cỡ chữ:</span>
-              <span className="text-accent font-mono font-medium">{settings.fontSize}px</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => updateSettings({ fontSize: Math.max(13, settings.fontSize - 1) })}
-                className="w-7 h-7 rounded-lg bg-raised/80 hover:bg-hover border border-line/60 text-main font-semibold text-xs flex items-center justify-center transition-colors cursor-pointer"
-                title="Giảm cỡ chữ"
-              >
-                A-
-              </button>
-              <input
-                type="range"
-                min="13"
-                max="26"
-                step="1"
-                value={settings.fontSize}
-                onChange={(e) => updateSettings({ fontSize: Number(e.target.value) })}
-                className="flex-1 accent-cyan-500 cursor-pointer h-1.5 bg-raised rounded-lg"
-              />
-              <button
-                onClick={() => updateSettings({ fontSize: Math.min(26, settings.fontSize + 1) })}
-                className="w-7 h-7 rounded-lg bg-raised/80 hover:bg-hover border border-line/60 text-main font-semibold text-xs flex items-center justify-center transition-colors cursor-pointer"
-                title="Tăng cỡ chữ"
-              >
-                A+
-              </button>
-            </div>
-          </div>
-
-          {/* 2. Phông chữ */}
-          <div>
-            <div className="text-xs text-muted mb-1.5">Phông chữ:</div>
-            <div className="grid grid-cols-2 gap-1.5 text-xs">
-              <button
-                onClick={() => updateSettings({ fontFamily: 'reading' })}
-                className={`py-1.5 px-2 rounded-lg border font-ui text-center transition-colors cursor-pointer ${
-                  settings.fontFamily === 'reading'
-                    ? 'bg-raised border-accent/60 text-accent font-medium shadow-xs'
-                    : 'bg-surface/60 border-line text-muted hover:text-main'
-                }`}
-                title="Phông Sans-Serif"
-              >
-                Noto Sans / CJK
-              </button>
-
-            </div>
-          </div>
-
-          {/* 3. Giãn dòng */}
-          <div>
-            <div className="flex items-center justify-between text-xs text-muted mb-1">
-              <span>Khoảng cách dòng:</span>
-              <span className="text-accent font-mono font-medium">{settings.lineHeight}x</span>
-            </div>
-            <div className="grid grid-cols-3 gap-1.5 text-xs">
-              {[
-                { val: 1.4, label: 'Vừa' },
-                { val: 1.7, label: 'Thoáng' },
-                { val: 2.0, label: 'Rộng' }
-              ].map(item => (
-                <button
-                  key={item.val}
-                  onClick={() => updateSettings({ lineHeight: item.val })}
-                  className={`py-1 rounded-lg border text-center transition-colors cursor-pointer ${
-                    settings.lineHeight === item.val
-                      ? 'bg-raised border-accent/60 text-accent font-medium'
-                      : 'bg-surface/60 border-line text-muted hover:text-main'
-                  }`}
-                  title={`${item.label} (${item.val}x)`}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* 4. Màu chữ đọc truyện (Bảng màu chọn sẵn + Chọn mã màu tùy ý) */}
-          <div className="pt-2 border-t border-line/80">
-            <div className="flex items-center justify-between text-xs text-muted mb-1.5">
-              <span>Màu chữ đọc truyện:</span>
-              <span className="text-accent font-mono text-xs">
-                {settings.customTextColor || 'Theo chủ đề'}
-              </span>
-            </div>
-
-            {/* Bảng màu chọn sẵn */}
-            <div className="grid grid-cols-4 gap-1 mb-2">
-              {PRESET_TEXT_COLORS.map(c => {
-                const isSelected = (settings.customTextColor || '') === c.value;
-                return (
-                  <button
-                    key={c.label}
-                    onClick={() => updateSettings({ customTextColor: c.value })}
-                    className={`py-1 px-1 rounded-lg border text-[10.5px] flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                      isSelected
-                        ? 'bg-raised border-accent text-accent shadow-xs font-semibold'
-                        : 'bg-surface/60 border-line text-muted hover:text-main hover:border-line'
-                    }`}
-                    title={c.label}
-                  >
-                    <span style={{ backgroundColor: c.value || 'var(--ui-text)' }} className="w-2.5 h-2.5 rounded-full border border-black/30 shrink-0" />
-                    <span className="truncate">{c.label}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Bộ chọn mã màu tùy ý (HTML Color Picker) */}
-            <div className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-surface/80 border border-line">
-              <span className="text-xs text-muted">Mã màu tùy ý:</span>
-              <div className="flex items-center gap-1.5">
-                <input
-                  type="color"
-                  value={settings.customTextColor || '#ffffff'}
-                  onChange={(e) => updateSettings({ customTextColor: e.target.value })}
-                  className="w-6 h-6 rounded cursor-pointer border border-line bg-transparent p-0"
-                  title="Chọn mã màu tùy chọn"
-                />
-                <span className="text-xs font-mono text-main uppercase">
-                  {settings.customTextColor || 'Mặc định'}
-                </span>
-                {settings.customTextColor && (
-                  <button
-                    onClick={() => updateSettings({ customTextColor: '' })}
-                    className="p-0.5 text-muted hover:text-danger rounded cursor-pointer"
-                    title="Đặt lại màu chữ mặc định theo chế độ giao diện"
-                  >
-                    <X size={12} />
-                  </button>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* NAVIGATION DRAWER: Chuẩn thiết kế Google AI Studio Pattern */}
       {isDrawerOpen && createPortal(
         <div data-navigation-overlay role="dialog" aria-modal="true" aria-label="Menu phụ" className="absolute inset-0 z-50 flex">
@@ -567,7 +204,7 @@ export const AndroidHeader: React.FC = () => {
                 <div 
                   className="flex items-center gap-2.5 select-none"
                 >
-                  <img src="/assets/brand/hermes-raven-mark.svg" alt="" className="h-10 w-10 shrink-0 object-contain" />
+                  <img src="/assets/brand/hermes-wing.png" alt="" className="h-10 w-10 shrink-0 object-contain" />
                   <div>
                     <div className="flex items-center gap-1.5">
                       <h2 className="text-base font-bold text-main tracking-tight">

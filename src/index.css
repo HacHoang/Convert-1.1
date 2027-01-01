@@ -105,11 +105,11 @@
   --ui-overlay: rgb(15 18 22 / 78%); --ui-overlay-text: #edf0f6; --ui-overlay-border: rgb(255 255 255 / 18%);
   --ui-scrim: rgb(0 0 0 / 55%);
   color-scheme: dark;
-  --ui-canvas: #111318; --ui-surface: #181c20; --ui-raised: #20252b; --ui-hover: #2a3038;
-  --ui-text: #e3e7ed; --ui-muted: #a5adb8; --ui-subtle: #939ca9;
-  --ui-border: #303640; --ui-border-strong: #4c5664;
-  --ui-accent: #adc8ff; --ui-accent-soft: #223652; --ui-on-accent: #142e57;
-  --ui-selection: #3f6fb9; --ui-selection-text: #ffffff;
+  --ui-canvas: #171513; --ui-surface: #211e1b; --ui-raised: #2d2722; --ui-hover: #382f29;
+  --ui-text: #f2e9df; --ui-muted: #bfb0a2; --ui-subtle: #a99788;
+  --ui-border: #433a33; --ui-border-strong: #675749;
+  --ui-accent: #e4a186; --ui-accent-soft: #493127; --ui-on-accent: #251811;
+  --ui-selection: #9f573f; --ui-selection-text: #ffffff;
 }
 [data-theme="light"] {
   --ui-danger: #b3261e;
@@ -125,7 +125,7 @@
   --ui-text: #30251f; --ui-muted: #675950; --ui-subtle: #76675d;
   --ui-border: #e2d5c9; --ui-border-strong: #b8a497;
   --ui-accent: #a44f38; --ui-accent-soft: #f3e2d8; --ui-on-accent: #ffffff;
-  --ui-selection: #2f6fca; --ui-selection-text: #ffffff;
+  --ui-selection: #a44f38; --ui-selection-text: #ffffff;
 }
 [data-theme="sepia"] {
   --ui-danger: #a33c2f;
@@ -156,6 +156,21 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 @keyframes hermes-loading { from { transform: translateX(0); } to { transform: translateX(185%); } }
 @media (prefers-reduced-motion: reduce) { .app-loading-track span { animation: none; width: 100%; } }
 .studio-ui { font-size: var(--type-body); line-height: 1.5; }
+.app-mobile-header { position: relative; z-index: 45; flex: 0 0 auto; border-bottom: 1px solid var(--ui-border); background: var(--ui-surface); }
+.app-mobile-header-inner { display: flex; min-height: 3.5rem; align-items: center; gap: 0.5rem; padding: 0.25rem 0.8rem; }
+.app-mobile-menu { display: grid; width: 2.75rem; height: 2.75rem; flex: 0 0 auto; place-items: center; border-radius: 0.65rem; color: var(--ui-text); }
+.app-mobile-menu:hover { background: var(--ui-hover); }
+.app-mobile-brand { display: flex; min-width: 0; align-items: center; gap: 0.2rem; color: var(--ui-text); }
+.app-mobile-brand img { width: 2.2rem; height: 2.2rem; object-fit: contain; }
+.app-mobile-brand strong, .primary-navigation-brand-label span { font-family: var(--font-reading); font-size: 1.1rem; font-weight: 700; }
+.app-mobile-task { min-width: 0; flex: 1; text-align: right; }
+.app-page-shell { display: flex; min-height: 0; flex: 1; flex-direction: column; background: var(--ui-canvas); }
+.app-page-heading { flex: 0 0 auto; padding: 1.4rem clamp(1rem, 3vw, 2.5rem) 1.1rem; border-bottom: 1px solid var(--ui-border); background: var(--ui-canvas); }
+.app-page-heading p { color: var(--ui-accent); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; }
+.app-page-heading h2 { margin-top: 0.25rem; font-family: var(--font-reading); font-size: clamp(1.55rem, 2.5vw, 2.25rem); line-height: 1.2; font-weight: 700; }
+.app-page-heading span { display: block; max-width: 45rem; margin-top: 0.2rem; color: var(--ui-muted); font-size: 0.85rem; }
+@container app (min-width: 768px) { .app-mobile-header { display: none; } }
+@container app (max-width: 767px) { .app-page-heading { padding: 1rem 1.1rem 0.85rem; } .app-page-heading span { font-size: 0.78rem; } }
 .brand-version { color: var(--ui-muted); font-family: var(--font-ui); font-size: 0.65em; font-weight: 500; vertical-align: baseline; }
 .app-notice {
   display: flex;

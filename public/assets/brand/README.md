@@ -1,23 +1,16 @@
-# Hermes logo assets
+# Hermes brand assets
 
-The approved master is the raven holding Hermes' caduceus at
-[`docs/hermes-raven-ip-logo/hermes-raven-logo.svg`](../../../docs/hermes-raven-ip-logo/hermes-raven-logo.svg).
+The current app mark is the terracotta wing approved for the Hermes 1.2
+editorial interface. Keep `1.2` as a small version suffix next to the Hermes
+wordmark, not inside the icon.
 
-| Placement | Asset | Canvas |
-| --- | --- | --- |
-| App launcher, PWA install, Android icon and splash | [`hermes-raven-logo.svg`](./hermes-raven-logo.svg), [`../icon.png`](../icon.png), [`../icons/`](../icons/) | Warm cream `#F7F2EA` |
-| Desktop and mobile navigation | [`hermes-raven-mark.svg`](./hermes-raven-mark.svg) | Transparent, narrow cream outline |
-| Windows taskbar and window icon | [`hermes-raven-taskbar.ico`](./hermes-raven-taskbar.ico) | Transparent, stronger cream outline; 16, 24, 32, 48, 64, 128 and 256 px |
-| Browser favicon | [`hermes-raven-taskbar.svg`](./hermes-raven-taskbar.svg) | Transparent |
-| Large transparent raster use | [`hermes-raven-taskbar.png`](./hermes-raven-taskbar.png) | Transparent, 512 px |
+| Placement | Current asset |
+| --- | --- |
+| Navigation, loading screen, About page | [`hermes-wing.png`](./hermes-wing.png) |
+| Windows window and taskbar | [`hermes-wing.ico`](./hermes-wing.ico) |
+| Browser favicon | [`hermes-wing.png`](./hermes-wing.png) |
+| PWA install | [`../icons/hermes-wing-192.png`](../icons/hermes-wing-192.png), [`../icons/hermes-wing-512.png`](../icons/hermes-wing-512.png) |
+| Android launcher and splash | Generated PNGs in `android/app/src/main/res/` |
 
-The light outline makes the black raven visible on dark surfaces. The launcher
-keeps its cream canvas so the same colors work in Android adaptive icons and
-PWA install surfaces. The older `crow-*` assets in this directory are earlier
-concepts and are not used by the app.
-
-Regenerate the transparent SVG variants with
-`python scripts/build-hermes-logo-variants.py`. Render the taskbar SVG to a
-transparent 512 px PNG, then run
-`python scripts/build-hermes-logo-variants.py --ico-from-png` to regenerate
-the Windows icon.
+The older raven and crow illustrations remain here as historical concepts;
+they are not referenced by the current app UI or install icons.

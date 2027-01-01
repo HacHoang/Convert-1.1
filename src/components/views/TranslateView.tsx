@@ -202,7 +202,14 @@ export const TranslateView: React.FC = () => {
   const [isReadingMode, setIsReadingMode] = useState(readReadingMode);
   const [showReadingTools, setShowReadingTools] = useState(false);
   const [quickLookupEnabled, setQuickLookupEnabled] = useState(() => localStorage.getItem('hermes.quickLookupEnabled') !== 'false');
-  const [readerPalette, setReaderPalette] = useState<'paper' | 'ink'>(() => localStorage.getItem('hermes.readerPalette') === 'ink' ? 'ink' : 'paper');
+  const [readerPalette, setReaderPalette] = useState<'paper' | 'ink'>(() => {
+    if (localStorage.getItem('hermes.readerPaletteManual') === 'true') return localStorage.getItem('hermes.readerPalette') === 'ink' ? 'ink' : 'paper';
+    return settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'ink' : 'paper';
+  });
+  useEffect(() => {
+    if (localStorage.getItem('hermes.readerPaletteManual') === 'true') return;
+    setReaderPalette(settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'ink' : 'paper');
+  }, [settings.theme]);
   useEffect(() => {
     const updateQuickLookup = () => setQuickLookupEnabled(localStorage.getItem('hermes.quickLookupEnabled') !== 'false');
     window.addEventListener('hermes:quick-lookup-setting', updateQuickLookup);

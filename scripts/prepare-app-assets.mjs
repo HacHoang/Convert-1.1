@@ -1,6 +1,6 @@
 import { readFile, writeFile } from 'node:fs/promises';
 
-const sizes = [48, 72, 96, 128, 192, 256, 512];
+const sizes = [192, 512];
 const manifest = {
   id: '/',
   name: 'Hermes',
@@ -10,10 +10,10 @@ const manifest = {
   scope: '/',
   display: 'standalone',
   background_color: '#F7F2EA',
-  theme_color: '#111315',
+  theme_color: '#f8f5f0',
   icons: sizes.map(size => ({
-    src: `assets/icons/icon-${size}.webp`,
-    type: 'image/webp',
+    src: `assets/icons/hermes-wing-${size}.png`,
+    type: 'image/png',
     sizes: `${size}x${size}`,
     purpose: 'any',
   })),

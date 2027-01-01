@@ -15,7 +15,6 @@ const items: Array<{ tab: AppTab; label: string; shortLabel: string; icon: typeo
 const optionalTabs: AppTab[] = ['library', 'dictionary', 'settings'];
 const MODULES_KEY = 'hermes.visibleModules';
 const LOOKUP_KEY = 'hermes.quickLookupEnabled';
-const READER_PALETTE_KEY = 'hermes.readerPalette';
 function readVisibleModules(): AppTab[] {
   try {
     const stored = JSON.parse(localStorage.getItem(MODULES_KEY) || '[]');
@@ -27,7 +26,6 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
   const { activeTab, setActiveTab } = useApp();
   const [visibleModules, setVisibleModules] = useState<AppTab[]>(readVisibleModules);
   const [lookupEnabled, setLookupEnabled] = useState(() => localStorage.getItem(LOOKUP_KEY) !== 'false');
-  const [readerPalette, setReaderPalette] = useState<'paper' | 'ink'>(() => localStorage.getItem(READER_PALETTE_KEY) === 'ink' ? 'ink' : 'paper');
   const [modulesOpen, setModulesOpen] = useState(false);
   const moduleTriggerRef = useRef<HTMLButtonElement>(null);
   const moduleCloseRef = useRef<HTMLButtonElement>(null);
@@ -57,16 +55,10 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
     window.dispatchEvent(new Event('hermes:module-preferences-updated'));
   }, [lookupEnabled]);
   useEffect(() => {
-    localStorage.setItem(READER_PALETTE_KEY, readerPalette);
-    window.dispatchEvent(new Event('hermes:reader-palette-setting'));
-    window.dispatchEvent(new Event('hermes:module-preferences-updated'));
-  }, [readerPalette]);
-  useEffect(() => {
     const syncPreferences = () => {
       const storedModules = readVisibleModules();
       setVisibleModules(current => current.length === storedModules.length && current.every((tab, index) => tab === storedModules[index]) ? current : storedModules);
       setLookupEnabled(localStorage.getItem(LOOKUP_KEY) !== 'false');
-      setReaderPalette(localStorage.getItem(READER_PALETTE_KEY) === 'ink' ? 'ink' : 'paper');
     };
     window.addEventListener('hermes:module-preferences-updated', syncPreferences);
     return () => window.removeEventListener('hermes:module-preferences-updated', syncPreferences);
@@ -147,8 +139,8 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
   >
     {variant === 'desktop' && <div className="primary-navigation-brand">
       {desktopCollapsed
-        ? <button type="button" className="primary-navigation-brand-button" aria-label="Mở rộng thanh bên" onClick={() => setDesktopCollapsed(false)}><img src="/assets/brand/hermes-raven-mark.svg" alt="" className="primary-navigation-logo" /></button>
-        : <div className="primary-navigation-brand-label" aria-label="Hermes phiên bản 1.2"><img src="/assets/brand/hermes-raven-mark.svg" alt="" className="primary-navigation-logo" /><span>Hermes <small className="brand-version">1.2</small></span></div>}
+        ? <button type="button" className="primary-navigation-brand-button" aria-label="Mở rộng thanh bên" onClick={() => setDesktopCollapsed(false)}><img src="/assets/brand/hermes-wing.png" alt="" className="primary-navigation-logo" /></button>
+        : <div className="primary-navigation-brand-label" aria-label="Hermes phiên bản 1.2"><img src="/assets/brand/hermes-wing.png" alt="" className="primary-navigation-logo" /><span>Hermes <small className="brand-version">1.2</small></span></div>}
       {!desktopCollapsed && <button type="button" className="primary-navigation-collapse" aria-label="Thu gọn thanh bên" onClick={() => setDesktopCollapsed(true)}><PanelLeftClose size={17} /></button>}
     </div>}
     <div className="primary-navigation-items">
@@ -171,7 +163,7 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
         aria-label="Mô-đun"
         aria-haspopup="dialog"
         aria-expanded={modulesOpen}
-        aria-current={visibleItems.some(item => item.tab === activeTab) ? undefined : 'page'}
+        aria-current={(variant === 'desktop' && activeTab === 'settings') || visibleItems.some(item => item.tab === activeTab) ? undefined : 'page'}
         onClick={() => setModulesOpen(value => !value)}
       ><SlidersHorizontal size={20} aria-hidden="true" /><span>{variant === 'mobile' ? 'Thêm' : 'Thêm công cụ'}</span></button>
     </div>
@@ -193,13 +185,12 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
         <div className="module-sheet-heading"><div><h2>Mô-đun hiển thị</h2><p>Bật khi cần, ẩn để tập trung đọc.</p></div><button ref={moduleCloseRef} type="button" aria-label="Đóng mô-đun" onClick={() => { setModulesOpen(false); moduleTriggerRef.current?.focus(); }}><X size={20} /></button></div>
         <button type="button" className="module-sheet-source" onClick={() => { setActiveTab('translate'); window.dispatchEvent(new Event('hermes:open-source')); setModulesOpen(false); }}><BookOpenText size={19} /><span><strong>Bản gốc</strong><small>Mở vùng tiếng Trung để đối chiếu hoặc chỉnh sửa</small></span></button>
         <button type="button" className="module-sheet-source" onClick={() => { setModulesOpen(false); window.dispatchEvent(new Event('hermes:open-reading-settings')); }}><Type size={19} /><span><strong>Cài đặt đọc</strong><small>Cỡ chữ, giãn dòng và màu chữ</small></span></button>
-        <div className="module-sheet-palette" role="group" aria-label="Màu nền đọc"><span>Nền đọc</span><button type="button" aria-pressed={readerPalette === 'paper'} onClick={() => setReaderPalette('paper')}>Giấy ấm</button><button type="button" aria-pressed={readerPalette === 'ink'} onClick={() => setReaderPalette('ink')}>Nền tối</button></div>
         <div className="module-sheet-row"><div className="module-sheet-launch"><BookOpenText size={19} /><span><strong>Tra từ nhanh</strong><small>Chọn từ trong bản dịch để xem nghĩa</small></span></div><button type="button" className="module-sheet-pin" aria-label={`${lookupEnabled ? 'Tắt' : 'Bật'} Tra từ nhanh`} aria-pressed={lookupEnabled} onClick={() => setLookupEnabled(value => !value)}>{lookupEnabled ? 'Đang bật' : 'Bật'}</button></div>
         {items.filter(item => optionalTabs.includes(item.tab)).map(({ tab, label, icon: Icon }) => <div className="module-sheet-row" key={tab}>
           <button type="button" className="module-sheet-launch" onClick={() => openModule(tab)}><Icon size={19} /><span><strong>{label}</strong><small>{tab === 'dictionary' ? 'Tra và quản lý mục từ' : tab === 'library' ? 'Truyện và chương đã lưu' : 'Tùy chọn ứng dụng'}</small></span></button>
           <button type="button" className="module-sheet-pin" aria-label={`${visibleModules.includes(tab) ? 'Ẩn' : 'Hiện'} ${label} trên thanh điều hướng`} aria-pressed={visibleModules.includes(tab)} onClick={() => toggleModule(tab)}>{visibleModules.includes(tab) ? 'Đang hiện' : 'Hiện'}</button>
         </div>)}
-        <button type="button" className="module-sheet-reset" onClick={() => { setVisibleModules([]); setLookupEnabled(true); setReaderPalette('paper'); }}><RotateCcw size={16} /> Khôi phục bố cục mặc định</button>
+        <button type="button" className="module-sheet-reset" onClick={() => { setVisibleModules([]); setLookupEnabled(true); }}><RotateCcw size={16} /> Khôi phục bố cục mặc định</button>
       </section>
     </div>, document.getElementById('app-frame') || document.body)}
   </nav>;

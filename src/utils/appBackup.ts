@@ -65,7 +65,7 @@ export function parseBackup(text: string): BackupData {
   if (data.settings !== undefined) {
     const s = data.settings;
     if (!object(s) || !['light', 'dark', 'sepia', 'system'].includes(String(s.theme)) ||
-      !['sans', 'reading', 'serif'].includes(String(s.fontFamily)) || !['responsive', 'mobile_frame'].includes(String(s.displayMode)) ||
+      !['sans', 'reading', 'serif'].includes(String(s.fontFamily)) ||
       typeof s.prioritizeNames !== 'boolean' || typeof s.capitalizeSentences !== 'boolean' ||
       typeof s.fontSize !== 'number' || s.fontSize < 8 || s.fontSize > 100 ||
       typeof s.lineHeight !== 'number' || s.lineHeight < 0.5 || s.lineHeight > 5 ||
