@@ -20,6 +20,7 @@ export function DesktopSidebarTools() {
   const background = useBackgroundTasks();
   const rootRef = useRef<HTMLDivElement>(null);
   const [statsExpanded, setStatsExpanded] = useState(false);
+  const [extrasOpen, setExtrasOpen] = useState(false);
   const [statsMenuOpen, setStatsMenuOpen] = useState(false);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -59,6 +60,9 @@ export function DesktopSidebarTools() {
   };
 
   return <div ref={rootRef} className="desktop-sidebar-tools">
+    <button type="button" className="desktop-sidebar-text-action" aria-current={activeTab === 'settings' ? 'page' : undefined} onClick={() => setActiveTab('settings')}><Settings size={18} aria-hidden="true" /><span>Cài đặt</span></button>
+    <button type="button" className="desktop-sidebar-text-action" aria-expanded={extrasOpen} onClick={() => { setExtrasOpen(value => !value); setNotificationsOpen(false); setSearchOpen(false); }}><Bell size={18} aria-hidden="true" /><span>Tiện ích và thống kê</span><ChevronDown size={16} className={`ml-auto transition-transform ${extrasOpen ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
+    {extrasOpen && <div className="desktop-sidebar-extras">
     <section className="desktop-sidebar-stats" aria-labelledby="desktop-stats-title">
       <div className="desktop-sidebar-section-heading">
         <span id="desktop-stats-title">Thống kê</span>
@@ -145,7 +149,6 @@ export function DesktopSidebarTools() {
           <Bell size={17} />
           {background.notifications.length > 0 && <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-accent" />}
         </button>
-        <button type="button" className="desktop-sidebar-utility" aria-label="Cài đặt" aria-current={activeTab === 'settings' ? 'page' : undefined} onClick={() => setActiveTab('settings')}><Settings size={17} /></button>
         <button
           type="button"
           className="desktop-sidebar-utility"
@@ -157,6 +160,7 @@ export function DesktopSidebarTools() {
         <button type="button" className="desktop-sidebar-utility" aria-label="API keys" aria-expanded={apiKeysOpen} onClick={() => setApiKeysOpen(true)}><KeyRound size={17} /></button>
       </div>
     </div>
+    </div>}
 
     <div className="desktop-sidebar-account">
       {googleAccount.isLoggedIn
@@ -172,9 +176,9 @@ export function DesktopSidebarTools() {
           }} />}
     </div>
 
-    <div className="flex flex-wrap gap-x-2 px-2 text-xs text-muted">
-      <a href="/about" target="_blank" rel="noopener noreferrer" aria-label="Trang chủ Hermes, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Trang chủ Hermes</a>
-      <a href="/privacy" target="_blank" rel="noopener noreferrer" aria-label="Chính sách bảo mật, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Chính sách bảo mật</a>
+    <div className="desktop-sidebar-information">
+      <a href="/about" target="_blank" rel="noopener noreferrer" aria-label="Trang chủ Hermes, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Trang chủ</a>
+      <a href="/privacy" target="_blank" rel="noopener noreferrer" aria-label="Chính sách bảo mật, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Bảo mật</a>
       <a href="/terms" target="_blank" rel="noopener noreferrer" aria-label="Điều khoản, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Điều khoản</a>
     </div>
 

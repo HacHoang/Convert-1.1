@@ -1383,7 +1383,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   };
 
   if (storageError) return <div role="alert" className="p-6">Không mở được dữ liệu: {storageError}. Hãy kiểm tra dung lượng và quyền lưu trữ rồi tải lại trang.</div>;
-  if (!storageReady) return <div role="status" className="p-6">{dictionaryLoadStatus || 'Đang mở dữ liệu…'}</div>;
+  if (!storageReady) return <div role="status" className="app-loading-screen">
+    <div className="app-loading-card">
+      <img src="/assets/brand/hermes-raven-mark.svg" alt="" />
+      <strong>Hermes <small>1.2</small></strong>
+      <div className="app-loading-track" aria-hidden="true"><span /></div>
+      <p>{dictionaryLoadStatus || 'Đang mở dữ liệu…'}</p>
+      <span className="app-loading-note">Dữ liệu truyện và từ điển được mở trên thiết bị của bạn.</span>
+    </div>
+  </div>;
 
   return (
     <AppContext.Provider
