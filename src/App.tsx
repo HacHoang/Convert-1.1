@@ -47,7 +47,6 @@ const MainLayout: React.FC = () => {
             <PrimaryNavigation variant="desktop" />
             <div className="flex min-w-0 flex-1 flex-col">
               <AndroidHeader />
-              <PrimaryNavigation variant="mobile" />
 
               {/* Tab View Container - Tràn toàn bộ chiều cao màn hình */}
               <main className="flex-1 flex flex-col min-h-0 overflow-hidden relative">
@@ -57,6 +56,7 @@ const MainLayout: React.FC = () => {
                 {mountedTabs.current.has('dictionary') && <div className={activeTab === 'dictionary' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><DictionaryView /></React.Suspense></div>}
                 {mountedTabs.current.has('settings') && <div className={activeTab === 'settings' ? 'flex min-h-0 flex-1' : 'hidden'}><React.Suspense fallback={<div className="p-4">Đang mở…</div>}><SettingsView /></React.Suspense></div>}
               </main>
+              <PrimaryNavigation variant="mobile" />
             </div>
           </div>
           <WordInspectModal />

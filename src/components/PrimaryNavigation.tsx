@@ -31,8 +31,10 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
   const [modulesOpen, setModulesOpen] = useState(false);
   const moduleTriggerRef = useRef<HTMLButtonElement>(null);
   const moduleCloseRef = useRef<HTMLButtonElement>(null);
-  const visibleItems = items.filter(item => item.tab === 'translate' || item.tab === 'batch' || visibleModules.includes(item.tab));
-  const [desktopCollapsed, setDesktopCollapsed] = useState(() => localStorage.getItem('hermes.desktopSidebarCollapsed') !== 'false');
+  const visibleItems = items.filter(item => variant === 'desktop'
+    ? item.tab !== 'settings' || visibleModules.includes(item.tab)
+    : item.tab === 'translate' || item.tab === 'library');
+  const [desktopCollapsed, setDesktopCollapsed] = useState(() => localStorage.getItem('hermes.desktopSidebarCollapsed') === 'true');
   const [desktopWidth, setDesktopWidth] = useState(() => {
     const stored = Number(localStorage.getItem('hermes.desktopSidebarWidth'));
     return Number.isFinite(stored) && stored >= 208 && stored <= 320 ? stored : 224;
@@ -146,7 +148,7 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
     {variant === 'desktop' && <div className="primary-navigation-brand">
       {desktopCollapsed
         ? <button type="button" className="primary-navigation-brand-button" aria-label="Mở rộng thanh bên" onClick={() => setDesktopCollapsed(false)}><img src="/assets/brand/hermes-raven-mark.svg" alt="" className="primary-navigation-logo" /></button>
-        : <div className="primary-navigation-brand-label" aria-label="Hermes 1.2"><img src="/assets/brand/hermes-raven-mark.svg" alt="" className="primary-navigation-logo" /><span>Hermes</span></div>}
+        : <div className="primary-navigation-brand-label" aria-label="Hermes phiên bản 1.2"><img src="/assets/brand/hermes-raven-mark.svg" alt="" className="primary-navigation-logo" /><span>Hermes <small className="brand-version">1.2</small></span></div>}
       {!desktopCollapsed && <button type="button" className="primary-navigation-collapse" aria-label="Thu gọn thanh bên" onClick={() => setDesktopCollapsed(true)}><PanelLeftClose size={17} /></button>}
     </div>}
     <div className="primary-navigation-items">
@@ -160,7 +162,7 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
         className="primary-navigation-item"
       >
         <Icon size={variant === 'mobile' ? 20 : 19} aria-hidden="true" />
-        <span>{variant === 'mobile' || desktopCollapsed ? shortLabel : label}</span>
+        <span>{variant === 'mobile' ? (tab === 'translate' ? 'Dịch' : shortLabel) : desktopCollapsed ? shortLabel : label}</span>
       </button>)}
       <button
         ref={moduleTriggerRef}
@@ -169,9 +171,9 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
         aria-label="Mô-đun"
         aria-haspopup="dialog"
         aria-expanded={modulesOpen}
-        aria-current={optionalTabs.includes(activeTab) ? 'page' : undefined}
+        aria-current={visibleItems.some(item => item.tab === activeTab) ? undefined : 'page'}
         onClick={() => setModulesOpen(value => !value)}
-      ><SlidersHorizontal size={20} aria-hidden="true" /><span>Mô-đun</span></button>
+      ><SlidersHorizontal size={20} aria-hidden="true" /><span>{variant === 'mobile' ? 'Thêm' : 'Thêm công cụ'}</span></button>
     </div>
     {variant === 'desktop' && !desktopCollapsed && <DesktopSidebarTools />}
     {variant === 'desktop' && <div

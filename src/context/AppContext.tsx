@@ -281,7 +281,7 @@ const DEFAULT_NOVELS: NovelBook[] = [{
 }];
 
 const DEFAULT_SETTINGS: AppSettings = {
-  theme: 'dark',
+  theme: 'light',
   fontSize: 16,
   lineHeight: 1.7,
   fontFamily: 'reading',

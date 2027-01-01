@@ -271,10 +271,10 @@ export const AndroidHeader: React.FC = () => {
           </button>
 
           {/* Tên ứng dụng có chiều rộng cố định theo mức thu nhỏ nhất của khung Tiếng Trung */}
-          <div className="flex w-14 @min-[768px]/app:w-auto min-w-0 shrink-0 items-center gap-1.5 select-none">
+          <div className="flex min-w-0 shrink-0 items-center gap-1 select-none">
             <img src="/assets/brand/hermes-raven-mark.svg" alt="Hermes" className="h-7 w-7 shrink-0 object-contain" />
-            <h1 className="hidden @min-[768px]/app:block truncate text-base font-semibold tracking-tight text-main leading-tight">
-              Hermes
+            <h1 className="truncate text-base font-semibold tracking-tight text-main leading-tight">
+              Hermes <small className="brand-version">1.2</small>
             </h1>
           </div>
 

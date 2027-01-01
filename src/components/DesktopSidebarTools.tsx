@@ -90,13 +90,13 @@ export function DesktopSidebarTools() {
           </div>}
         </div>
       </div>
-      <ReadingStatsMetrics
+      {statsExpanded && <ReadingStatsMetrics
         id="desktop-reading-metrics"
         stats={readingStats}
         novels={novelsList}
         chapters={savedChapters}
         expanded={statsExpanded}
-      />
+      />}
     </section>
 
     <div className="relative">

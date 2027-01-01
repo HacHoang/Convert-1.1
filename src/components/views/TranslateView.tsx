@@ -6,7 +6,7 @@ import { readConvertPreference } from '../../utils/legacyCompatibility';
 import { STYLE_LABELS, resolveTranslationStyle, type TranslationStyleChoice } from '../../utils/translationStyle';
 import { TranslationStyleSelect } from '../TranslationStyleSelect';
 import { VoiceSetupDialog } from '../VoiceSetupDialog';
-import { Button, EmptyState, IconButton } from '../ui/primitives';
+import { Button, IconButton } from '../ui/primitives';
 function normalizeReaderTypography(text: string) {
   return text.normalize('NFC')
     // VietPhrase/Hán Việt uses Vietnamese punctuation in the reader. Keep the
@@ -169,6 +169,7 @@ export const TranslateView: React.FC = () => {
     novelsList,
     addNovel,
     savedChapters,
+    setActiveTab,
     saveChapter,
     openInspectModal,
     inspectModal,
@@ -213,6 +214,9 @@ export const TranslateView: React.FC = () => {
     return () => window.removeEventListener('hermes:reader-palette-setting', updateReaderPalette);
   }, []);
   const [isLoadingFile, setIsLoadingFile] = useState(false);
+  const recentChapter = useMemo(() => savedChapters.reduce<(typeof savedChapters)[number] | null>(
+    (latest, chapter) => !latest || chapter.savedAt > latest.savedAt ? chapter : latest, null
+  ), [savedChapters]);
 
   useEffect(() => {
     try {
@@ -2174,29 +2178,42 @@ export const TranslateView: React.FC = () => {
             className="reader-content flex-1 overflow-y-auto space-y-4"
           >
             {(!activeAiTranslation && translation.paragraphs.length === 0) || !inputChinese.trim() ? (
-              <EmptyState
-                className="h-full"
-                icon={<FileText size={28} />}
-                title="Chưa có nội dung dịch"
-                description="Mở tệp (.txt, .docx) hoặc dán văn bản tiếng Trung để bắt đầu dịch."
-                actions={<>
-                  <Button
-                    variant="primary"
-                    size="lg"
-                    onClick={handleTriggerFileInput}
-                    disabled={isLoadingFile}
-                  >
-                    {isLoadingFile ? 'Đang mở tệp…' : 'Mở tệp'}
-                  </Button>
-                  <Button
-                    size="lg"
-                    onClick={handlePasteClipboard}
-                  >
-                    Dán văn bản
-                  </Button>
-                  <Button size="lg" onClick={() => setIsReadingMode(false)}>Nhập bản gốc</Button>
-                </>}
-              />
+              <section className="welcome-screen" aria-labelledby="welcome-title">
+                <div className="welcome-content">
+                  <p className="welcome-eyebrow">HERMES · DỊCH VÀ ĐỌC TRUYỆN</p>
+                  <h2 id="welcome-title">Dịch truyện dễ dàng</h2>
+                  <p className="welcome-description">Mở tệp truyện tiếng Trung để dịch và đọc ngay, hoặc dán văn bản cần dịch.</p>
+                  <div className="welcome-actions">
+                    <button type="button" className="welcome-action welcome-action-primary" onClick={handleTriggerFileInput} disabled={isLoadingFile}>
+                      <FileUp size={30} aria-hidden="true" />
+                      <span><strong>{isLoadingFile ? 'Đang mở tệp…' : 'Mở tệp truyện'}</strong><small>Hỗ trợ .txt và .docx</small></span>
+                    </button>
+                    <button type="button" className="welcome-action welcome-action-secondary" onClick={handlePasteClipboard}>
+                      <ClipboardPaste size={28} aria-hidden="true" /><strong>Dán văn bản</strong>
+                    </button>
+                  </div>
+                  <button type="button" className="welcome-manual" onClick={() => { setIsReadingMode(false); requestAnimationFrame(() => chineseTextareaRef.current?.focus()); }}>Hoặc tự nhập bản gốc <ChevronRight size={16} aria-hidden="true" /></button>
+                  {recentChapter && <div className="welcome-recent">
+                    <h3>Tiếp tục đọc</h3>
+                    <button type="button" className="welcome-recent-card" onClick={() => {
+                      setActiveRawText(recentChapter.originalText);
+                      setActiveChapterTitle(recentChapter.title);
+                      setActiveNovelTitle(recentChapter.novelTitle || novelsList.find(book => book.id === recentChapter.novelId)?.title || 'Tiểu thuyết');
+                      setActiveNovelId(recentChapter.novelId || '');
+                    }}>
+                      <BookOpen size={24} aria-hidden="true" />
+                      <span><strong>{recentChapter.novelTitle || novelsList.find(book => book.id === recentChapter.novelId)?.title || 'Truyện đã lưu'}</strong><small>{recentChapter.title}</small></span>
+                      <ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  </div>}
+                  {!recentChapter && novelsList.length > 0 && <div className="welcome-recent">
+                    <h3>Thư viện của bạn</h3>
+                    <button type="button" className="welcome-recent-card" onClick={() => setActiveTab('library')}>
+                      <BookOpen size={24} aria-hidden="true" /><span><strong>{novelsList.length} truyện đã lưu</strong><small>Mở thư viện để đọc tiếp</small></span><ChevronRight size={18} aria-hidden="true" />
+                    </button>
+                  </div>}
+                </div>
+              </section>
             ) : viewMode === 'ai' ? (
               activeAiTranslation ? (
                 <div className={`${fontClass} space-y-4 select-text`} style={{ fontSize: `${readerFontSize}px`, lineHeight: readerLineHeight }}>

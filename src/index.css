@@ -121,10 +121,10 @@
   --ui-overlay: rgb(15 18 22 / 78%); --ui-overlay-text: #edf0f6; --ui-overlay-border: rgb(255 255 255 / 18%);
   --ui-scrim: rgb(0 0 0 / 55%);
   color-scheme: light;
-  --ui-canvas: #f7f8fa; --ui-surface: #ffffff; --ui-raised: #eef1f5; --ui-hover: #e4e9f0;
-  --ui-text: #20242b; --ui-muted: #5c6572; --ui-subtle: #687280;
-  --ui-border: #dce1e8; --ui-border-strong: #abb6c4;
-  --ui-accent: #245dc1; --ui-accent-soft: #e9f0ff; --ui-on-accent: #ffffff;
+  --ui-canvas: #f8f5f0; --ui-surface: #fffdf9; --ui-raised: #f2eae1; --ui-hover: #ede2d7;
+  --ui-text: #30251f; --ui-muted: #675950; --ui-subtle: #76675d;
+  --ui-border: #e2d5c9; --ui-border-strong: #b8a497;
+  --ui-accent: #a44f38; --ui-accent-soft: #f3e2d8; --ui-on-accent: #ffffff;
   --ui-selection: #2f6fca; --ui-selection-text: #ffffff;
 }
 [data-theme="sepia"] {
@@ -145,6 +145,7 @@
 }
 html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(--ui-text); }
 .studio-ui { font-size: var(--type-body); line-height: 1.5; }
+.brand-version { color: var(--ui-muted); font-family: var(--font-ui); font-size: 0.65em; font-weight: 500; vertical-align: baseline; }
 .app-notice {
   display: flex;
   align-items: flex-start;
@@ -343,7 +344,7 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
   body.is-resizing-sidebar .primary-navigation-desktop { transition: none; }
 
   .desktop-sidebar-tools { display: flex; min-height: 0; flex: 1 1 auto; flex-direction: column; justify-content: flex-end; gap: var(--space-2); padding-top: var(--space-3); }
-  .desktop-sidebar-stats { position: relative; max-height: min(22rem, 44dvh); overflow: visible; border: 1px solid var(--ui-border); border-radius: var(--radius-xl); padding: var(--space-2); }
+  .desktop-sidebar-stats { position: relative; max-height: min(22rem, 44dvh); overflow: visible; border-top: 1px solid var(--ui-border); padding: var(--space-2); }
   .desktop-sidebar-section-heading { display: flex; min-height: 1.75rem; align-items: center; justify-content: space-between; gap: var(--space-2); color: var(--ui-text); font-size: var(--type-caption); font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; }
   .desktop-sidebar-utilities { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-1); }
   .desktop-sidebar-utility { position: relative; display: grid; min-width: 0; min-height: var(--control-md); place-items: center; border: 1px solid var(--ui-border); border-radius: var(--radius-xl); background: var(--ui-surface); color: var(--ui-muted); }
@@ -778,22 +779,22 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 /* Reading-first navigation and optional modules. */
 .reading-first-active [data-mobile-section-title] { display: none; }
 .primary-navigation-mobile {
-  min-height: 3.25rem;
-  border-top: 0;
-  border-bottom: 1px solid var(--ui-border);
-  padding: 0 0.5rem;
+  min-height: 4rem;
+  border-top: 1px solid var(--ui-border);
+  border-bottom: 0;
+  padding: 0.25rem max(0.5rem, env(safe-area-inset-right)) max(0.25rem, env(safe-area-inset-bottom)) max(0.5rem, env(safe-area-inset-left));
 }
 .primary-navigation-mobile .primary-navigation-item {
-  min-height: 3.25rem;
-  flex-direction: row;
-  gap: 0.3rem;
-  font-size: 0.8125rem;
+  min-height: 3.5rem;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
-.primary-navigation-mobile .primary-navigation-item svg { display: none; }
+.primary-navigation-mobile .primary-navigation-item svg { display: block; }
 .primary-navigation-mobile .primary-navigation-item[aria-current="page"] { background: transparent; }
 .primary-navigation-mobile .primary-navigation-item[aria-current="page"]::after {
-  top: auto; bottom: 0; width: min(5rem, 70%); height: 0.18rem;
+  top: 0; bottom: auto; width: 2.5rem; height: 0.16rem;
 }
 .primary-navigation-modules { cursor: pointer; }
 .module-sheet-backdrop { position: absolute; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: flex-end; background: var(--ui-scrim); }
@@ -835,6 +836,39 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 }
 .translation-reading-surface[data-reader-palette="ink"] { --ui-canvas: #181a1d; --ui-surface: #181a1d; --ui-raised: #292c30; --ui-hover: #34383e; --ui-text: #ece7df; --ui-muted: #bfb2a3; --ui-border: #424143; --ui-accent: #e0ad75; --ui-accent-soft: #483826; }
 .translation-reading-surface .reader-content { padding: 1.5rem max(1.25rem, calc((100% - 46rem) / 2)); }
+.translation-reading-surface .reader-content:has(.welcome-screen) { padding: 0; }
+.welcome-screen { display: flex; min-height: 100%; overflow-y: auto; align-items: center; justify-content: center; padding: clamp(1.5rem, 5vw, 4.5rem); background: var(--ui-canvas); }
+.welcome-content { width: min(100%, 48rem); margin: auto; }
+.welcome-eyebrow { margin-bottom: 0.75rem; color: var(--ui-accent); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; }
+.welcome-content h2 { font-family: var(--font-reading); font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.14; font-weight: 700; }
+.welcome-description { max-width: 39rem; margin-top: 0.75rem; color: var(--ui-muted); font-size: clamp(0.95rem, 1.5vw, 1.08rem); line-height: 1.65; }
+.welcome-actions { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 0.85rem; margin-top: 2rem; }
+.welcome-action { display: flex; min-height: 10rem; align-items: center; justify-content: center; gap: 1rem; border: 1px solid var(--ui-border); border-radius: 0.9rem; text-align: left; transition: background-color 160ms ease, border-color 160ms ease; }
+.welcome-action span { display: flex; flex-direction: column; gap: 0.3rem; }
+.welcome-action strong { font-family: var(--font-reading); font-size: clamp(1.2rem, 2vw, 1.6rem); line-height: 1.25; }
+.welcome-action small { font-size: 0.82rem; font-weight: 500; }
+.welcome-action-primary { border-color: var(--ui-accent); background: var(--ui-accent); color: var(--ui-on-accent); }
+.welcome-action-primary:hover:not(:disabled) { background: #86402f; }
+.welcome-action-secondary { background: var(--ui-surface); color: var(--ui-text); }
+.welcome-action-secondary:hover { background: var(--ui-hover); border-color: var(--ui-border-strong); }
+.welcome-manual { display: inline-flex; min-height: 2.75rem; align-items: center; gap: 0.2rem; margin-top: 0.6rem; color: var(--ui-accent); font-size: 0.82rem; font-weight: 600; }
+.welcome-manual:hover { text-decoration: underline; }
+.welcome-recent { margin-top: 2.5rem; }
+.welcome-recent h3 { margin-bottom: 0.75rem; font-family: var(--font-reading); font-size: 1.25rem; font-weight: 700; }
+.welcome-recent-card { display: flex; width: 100%; min-height: 5.25rem; align-items: center; gap: 1rem; border: 1px solid var(--ui-border); border-radius: 0.8rem; background: var(--ui-surface); padding: 0.8rem 1rem; text-align: left; }
+.welcome-recent-card:hover { background: var(--ui-hover); }
+.welcome-recent-card > span { display: flex; min-width: 0; flex: 1; flex-direction: column; }
+.welcome-recent-card strong, .welcome-recent-card small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.welcome-recent-card strong { font-size: 0.95rem; }
+.welcome-recent-card small { color: var(--ui-muted); font-size: 0.8rem; }
+@container app (max-width: 767px) {
+  .welcome-screen { align-items: flex-start; padding: clamp(1.5rem, 7vw, 2.5rem) 1.25rem; }
+  .welcome-content { margin: 0 auto; }
+  .welcome-actions { grid-template-columns: 1fr; gap: 0.7rem; margin-top: 1.75rem; }
+  .welcome-action { min-height: 5.5rem; justify-content: flex-start; padding: 1rem 1.25rem; }
+  .welcome-action-secondary { min-height: 4.25rem; }
+  .welcome-recent { margin-top: 2rem; }
+}
 .translation-reading-surface .reader-vietnamese { line-height: 1.85; }
 .translation-reading-surface .reader-title { width: 100%; max-width: 46rem; margin: 0 auto; padding: 1.2rem 1.25rem 1rem; border-bottom: 1px solid var(--ui-border); }
 .translation-reading-surface .reader-title h2 { font-family: var(--font-reading); font-size: clamp(1.45rem, 3vw, 2rem); line-height: 1.3; font-weight: 700; }
