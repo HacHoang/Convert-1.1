@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { Database, Files, Languages, Library, PanelLeftClose, Settings, SlidersHorizontal, X, RotateCcw, BookOpenText, Type } from 'lucide-react';
+import { BookA, BookOpen, File, FileText, Home, Layers, PanelLeftClose, Settings, SlidersHorizontal, UserRound, X, RotateCcw, BookOpenText, Type } from 'lucide-react';
 import { type AppTab, useApp } from '../context/AppContext';
 import { DesktopSidebarTools } from './DesktopSidebarTools';
+import { AccountAccess } from './AccountAccess';
 
-const items: Array<{ tab: AppTab; label: string; shortLabel: string; icon: typeof Languages; mobile: boolean }> = [
-  { tab: 'translate', label: 'Dịch nhanh', shortLabel: 'Dịch nhanh', icon: Languages, mobile: true },
-  { tab: 'batch', label: 'Dịch hàng loạt', shortLabel: 'Hàng loạt', icon: Files, mobile: true },
-  { tab: 'library', label: 'Thư viện', shortLabel: 'Thư viện', icon: Library, mobile: true },
-  { tab: 'dictionary', label: 'Từ điển', shortLabel: 'Từ điển', icon: Database, mobile: true },
+const items: Array<{ tab: AppTab; label: string; shortLabel: string; icon: typeof FileText; mobile: boolean }> = [
+  { tab: 'translate', label: 'Dịch nhanh', shortLabel: 'Dịch nhanh', icon: FileText, mobile: true },
+  { tab: 'batch', label: 'Dịch hàng loạt', shortLabel: 'Hàng loạt', icon: Layers, mobile: true },
+  { tab: 'library', label: 'Thư viện', shortLabel: 'Thư viện', icon: BookOpen, mobile: true },
+  { tab: 'dictionary', label: 'Từ điển', shortLabel: 'Từ điển', icon: BookA, mobile: true },
   { tab: 'settings', label: 'Cài đặt', shortLabel: 'Cài đặt', icon: Settings, mobile: false },
 ];
 
@@ -23,7 +24,7 @@ function readVisibleModules(): AppTab[] {
 }
 
 export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }) {
-  const { activeTab, setActiveTab } = useApp();
+  const { activeTab, setActiveTab, googleAccount, loginWithGoogle } = useApp();
   const [visibleModules, setVisibleModules] = useState<AppTab[]>(readVisibleModules);
   const [lookupEnabled, setLookupEnabled] = useState(() => localStorage.getItem(LOOKUP_KEY) !== 'false');
   const [modulesOpen, setModulesOpen] = useState(false);
@@ -153,19 +154,19 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
         onClick={() => setActiveTab(tab)}
         className="primary-navigation-item"
       >
-        <Icon size={variant === 'mobile' ? 20 : 19} aria-hidden="true" />
+        {variant === 'mobile' && tab === 'translate' ? <File size={20} aria-hidden="true" /> : <Icon size={variant === 'mobile' ? 20 : 19} aria-hidden="true" />}
         <span>{variant === 'mobile' ? (tab === 'translate' ? 'Dịch' : shortLabel) : desktopCollapsed ? shortLabel : label}</span>
       </button>)}
       <button
         ref={moduleTriggerRef}
         type="button"
         className="primary-navigation-item primary-navigation-modules"
-        aria-label="Mô-đun"
+        aria-label={variant === 'mobile' ? 'Cá nhân' : 'Mô-đun'}
         aria-haspopup="dialog"
         aria-expanded={modulesOpen}
         aria-current={(variant === 'desktop' && activeTab === 'settings') || visibleItems.some(item => item.tab === activeTab) ? undefined : 'page'}
         onClick={() => setModulesOpen(value => !value)}
-      ><SlidersHorizontal size={20} aria-hidden="true" /><span>{variant === 'mobile' ? 'Thêm' : 'Thêm công cụ'}</span></button>
+      >{variant === 'mobile' ? <UserRound size={22} aria-hidden="true" /> : <SlidersHorizontal size={20} aria-hidden="true" />}<span>{variant === 'mobile' ? 'Cá nhân' : 'Thêm công cụ'}</span></button>
     </div>
     {variant === 'desktop' && !desktopCollapsed && <DesktopSidebarTools />}
     {variant === 'desktop' && <div
@@ -181,8 +182,10 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
       onPointerDown={startResize}
     />}
     {modulesOpen && createPortal(<div className="module-sheet-backdrop" onPointerDown={event => { if (event.target === event.currentTarget) setModulesOpen(false); }}>
-      <section className="module-sheet" role="dialog" aria-modal="true" aria-label="Mô-đun hiển thị">
-        <div className="module-sheet-heading"><div><h2>Mô-đun hiển thị</h2><p>Bật khi cần, ẩn để tập trung đọc.</p></div><button ref={moduleCloseRef} type="button" aria-label="Đóng mô-đun" onClick={() => { setModulesOpen(false); moduleTriggerRef.current?.focus(); }}><X size={20} /></button></div>
+      <section className="module-sheet" role="dialog" aria-modal="true" aria-label={variant === 'mobile' ? 'Cá nhân và công cụ' : 'Mô-đun hiển thị'}>
+        <div className="module-sheet-heading"><div><h2>{variant === 'mobile' ? 'Cá nhân' : 'Mô-đun hiển thị'}</h2><p>{variant === 'mobile' ? 'Tài khoản, cài đặt và các công cụ của bạn.' : 'Bật khi cần, ẩn để tập trung đọc.'}</p></div><button ref={moduleCloseRef} type="button" aria-label="Đóng mô-đun" onClick={() => { setModulesOpen(false); moduleTriggerRef.current?.focus(); }}><X size={20} /></button></div>
+        {variant === 'mobile' && <div className="module-sheet-account">{googleAccount.isLoggedIn ? <p><UserRound size={18} aria-hidden="true" /><span><strong>{googleAccount.name || 'Tài khoản Google'}</strong><small>{googleAccount.email}</small></span></p> : <AccountAccess onCredential={async (credential, csrf) => { await loginWithGoogle(credential, csrf); setModulesOpen(false); }} />}</div>}
+        {variant === 'mobile' && <div className="module-sheet-personal"><button type="button" className="module-sheet-source" onClick={() => openModule('settings')}><Settings size={19} /><span><strong>Cài đặt</strong><small>Giao diện, kiểu chữ và dữ liệu</small></span></button><a href="/about" className="module-sheet-source" onClick={() => setModulesOpen(false)}><Home size={19} /><span><strong>Trang chủ</strong><small>Tìm hiểu về Hermes</small></span></a></div>}
         <button type="button" className="module-sheet-source" onClick={() => { setActiveTab('translate'); window.dispatchEvent(new Event('hermes:open-source')); setModulesOpen(false); }}><BookOpenText size={19} /><span><strong>Bản gốc</strong><small>Mở vùng tiếng Trung để đối chiếu hoặc chỉnh sửa</small></span></button>
         <button type="button" className="module-sheet-source" onClick={() => { setModulesOpen(false); window.dispatchEvent(new Event('hermes:open-reading-settings')); }}><Type size={19} /><span><strong>Cài đặt đọc</strong><small>Cỡ chữ, giãn dòng và màu chữ</small></span></button>
         <div className="module-sheet-row"><div className="module-sheet-launch"><BookOpenText size={19} /><span><strong>Tra từ nhanh</strong><small>Chọn từ trong bản dịch để xem nghĩa</small></span></div><button type="button" className="module-sheet-pin" aria-label={`${lookupEnabled ? 'Tắt' : 'Bật'} Tra từ nhanh`} aria-pressed={lookupEnabled} onClick={() => setLookupEnabled(value => !value)}>{lookupEnabled ? 'Đang bật' : 'Bật'}</button></div>

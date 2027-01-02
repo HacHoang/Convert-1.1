@@ -164,6 +164,11 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 .app-mobile-brand img { width: 2.2rem; height: 2.2rem; object-fit: contain; }
 .app-mobile-brand strong, .primary-navigation-brand-label span { font-family: var(--font-reading); font-size: 1.1rem; font-weight: 700; }
 .app-mobile-task { min-width: 0; flex: 1; text-align: right; }
+@container app (max-width: 767px) {
+  .app-mobile-header-inner { position: relative; min-height: 3.75rem; }
+  .app-mobile-brand { position: absolute; left: 50%; transform: translateX(-50%); white-space: nowrap; }
+  .app-mobile-task { margin-left: auto; flex: 0 1 auto; }
+}
 .app-page-shell { display: flex; min-height: 0; flex: 1; flex-direction: column; background: var(--ui-canvas); }
 .app-page-heading { flex: 0 0 auto; padding: 1.4rem clamp(1rem, 3vw, 2.5rem) 1.1rem; border-bottom: 1px solid var(--ui-border); background: var(--ui-canvas); }
 .app-page-heading p { color: var(--ui-accent); font-size: 0.68rem; font-weight: 700; letter-spacing: 0.1em; }
@@ -831,6 +836,11 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 .primary-navigation-mobile .primary-navigation-item[aria-current="page"]::after {
   top: 0; bottom: auto; width: 2.5rem; height: 0.16rem;
 }
+@container app (max-width: 767px) {
+  .primary-navigation-mobile { min-height: 4.25rem; background: var(--ui-surface); }
+  .primary-navigation-mobile .primary-navigation-item { color: var(--ui-text); font-weight: 500; }
+  .primary-navigation-mobile .primary-navigation-item[aria-current="page"] { color: var(--ui-accent); }
+}
 .primary-navigation-modules { cursor: pointer; }
 .module-sheet-backdrop { position: absolute; inset: 0; z-index: 80; display: flex; align-items: flex-end; justify-content: flex-end; background: var(--ui-scrim); }
 .module-sheet { width: min(100%, 27rem); max-height: min(85dvh, 48rem); overflow-y: auto; border: 1px solid var(--ui-border); border-radius: 1.25rem 1.25rem 0 0; background: var(--ui-surface); padding: 1.25rem; box-shadow: 0 1rem 3rem rgb(0 0 0 / 25%); }
@@ -839,6 +849,11 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 .module-sheet-heading p, .module-sheet-hint { color: var(--ui-muted); font-size: 0.8125rem; }
 .module-sheet-heading button { display: grid; min-width: 2.75rem; min-height: 2.75rem; place-items: center; border-radius: 0.6rem; }
 .module-sheet-heading button:hover, .module-sheet-launch:hover, .module-sheet-source:hover, .module-sheet-reset:hover { background: var(--ui-hover); }
+.module-sheet-account { margin: 0.75rem 0 0.25rem; }
+.module-sheet-account p { display: flex; align-items: center; gap: 0.75rem; border: 1px solid var(--ui-border); border-radius: 0.8rem; padding: 0.75rem; }
+.module-sheet-account p span { display: flex; min-width: 0; flex-direction: column; }
+.module-sheet-account p strong, .module-sheet-account p small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.module-sheet-account p small { color: var(--ui-muted); }
 .module-sheet-source, .module-sheet-row { display: flex; width: 100%; align-items: center; border-top: 1px solid var(--ui-border); }
 .module-sheet-source, .module-sheet-launch { min-height: 4.5rem; gap: 0.75rem; text-align: left; }
 .module-sheet-source { padding: 0.5rem; }
@@ -873,6 +888,14 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 .translation-reading-surface .reader-content { padding: 1.5rem max(1.25rem, calc((100% - 46rem) / 2)); }
 .translation-reading-surface .reader-content:has(.welcome-screen) { padding: 0; }
 .welcome-screen { display: flex; min-height: 100%; overflow-y: auto; align-items: center; justify-content: center; padding: clamp(1.5rem, 5vw, 4.5rem); background: var(--ui-canvas); }
+@container app (min-width: 768px) {
+  .translation-reading-surface:not([data-reader-palette="ink"]) .welcome-screen {
+    background-image: linear-gradient(90deg, rgb(248 245 240 / 58%), rgb(248 245 240 / 10%) 70%), url('/assets/brand/hermes-welcome-bg.webp');
+    background-position: center, right top;
+    background-size: cover, 100% auto;
+    background-repeat: no-repeat;
+  }
+}
 .welcome-content { width: min(100%, 48rem); margin: auto; }
 .welcome-eyebrow { margin-bottom: 0.75rem; color: var(--ui-accent); font-size: 0.7rem; font-weight: 700; letter-spacing: 0.12em; }
 .welcome-content h2 { font-family: var(--font-reading); font-size: clamp(2rem, 4vw, 3.25rem); line-height: 1.14; font-weight: 700; }
@@ -897,12 +920,20 @@ html, body, #root { min-height: 100%; background: var(--ui-canvas); color: var(-
 .welcome-recent-card strong { font-size: 0.95rem; }
 .welcome-recent-card small { color: var(--ui-muted); font-size: 0.8rem; }
 @container app (max-width: 767px) {
-  .welcome-screen { align-items: flex-start; padding: clamp(1.5rem, 7vw, 2.5rem) 1.25rem; }
+  .welcome-screen { align-items: flex-start; padding: 1.75rem 1.25rem 2rem; background: var(--ui-surface); }
   .welcome-content { margin: 0 auto; }
-  .welcome-actions { grid-template-columns: 1fr; gap: 0.7rem; margin-top: 1.75rem; }
-  .welcome-action { min-height: 5.5rem; justify-content: flex-start; padding: 1rem 1.25rem; }
-  .welcome-action-secondary { min-height: 4.25rem; }
-  .welcome-recent { margin-top: 2rem; }
+  .welcome-eyebrow, .welcome-manual { display: none; }
+  .welcome-content h2 { font-size: clamp(1.75rem, 7vw, 2.15rem); text-align: center; }
+  .welcome-description { max-width: 21rem; margin: 0.45rem auto 0; font-size: 0.9rem; line-height: 1.5; text-align: center; }
+  .welcome-actions { grid-template-columns: 1fr; gap: 0.7rem; margin-top: 2rem; }
+  .welcome-action { min-height: 5.2rem; justify-content: center; padding: 0.75rem 1rem; text-align: center; }
+  .welcome-action span { gap: 0.05rem; }
+  .welcome-action strong { font-size: 1.25rem; }
+  .welcome-action-primary { min-height: 5.3rem; }
+  .welcome-action-primary svg { flex: 0 0 auto; }
+  .welcome-action-secondary { min-height: 3.6rem; }
+  .welcome-recent { margin-top: 1.7rem; }
+  .welcome-recent-card { min-height: 5.6rem; }
 }
 .translation-reading-surface .reader-vietnamese { line-height: 1.85; }
 .translation-reading-surface .reader-title { width: 100%; max-width: 46rem; margin: 0 auto; padding: 1.2rem 1.25rem 1rem; border-bottom: 1px solid var(--ui-border); }

@@ -86,12 +86,14 @@ import {
   Download, 
   Bookmark, 
   Trash2, 
-  ClipboardPaste, 
+  ClipboardPaste,
+  Clipboard,
   Languages,
   FileText, 
   Maximize2, 
   Minimize2, 
   FileUp,
+  File as FileIcon,
   BookmarkPlus, 
   BookOpen, 
   Search,
@@ -2192,11 +2194,11 @@ export const TranslateView: React.FC = () => {
                   <p className="welcome-description">Mở tệp truyện tiếng Trung để dịch và đọc ngay, hoặc dán văn bản cần dịch.</p>
                   <div className="welcome-actions">
                     <button type="button" className="welcome-action welcome-action-primary" onClick={handleTriggerFileInput} disabled={isLoadingFile}>
-                      <FileUp size={30} aria-hidden="true" />
+                      <FileIcon size={40} strokeWidth={1.6} aria-hidden="true" />
                       <span><strong>{isLoadingFile ? 'Đang mở tệp…' : 'Mở tệp truyện'}</strong><small>Hỗ trợ .txt và .docx</small></span>
                     </button>
                     <button type="button" className="welcome-action welcome-action-secondary" onClick={handlePasteClipboard}>
-                      <ClipboardPaste size={28} aria-hidden="true" /><strong>Dán văn bản</strong>
+                      <Clipboard size={30} strokeWidth={1.8} aria-hidden="true" /><strong>Dán văn bản</strong>
                     </button>
                   </div>
                   <button type="button" className="welcome-manual" onClick={() => { setIsReadingMode(false); requestAnimationFrame(() => chineseTextareaRef.current?.focus()); }}>Hoặc tự nhập bản gốc <ChevronRight size={16} aria-hidden="true" /></button>

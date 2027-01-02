@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Bell, ChevronDown, Info, KeyRound, Search, Settings, Trash2, User, X } from 'lucide-react';
+import { Bell, ChevronDown, Home, Info, KeyRound, Search, Settings, Trash2, User, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useBackgroundTasks } from '../context/BackgroundTasks';
 import { ApiKeyDialog } from './ApiKeyDialog';
@@ -60,6 +60,7 @@ export function DesktopSidebarTools() {
   };
 
   return <div ref={rootRef} className="desktop-sidebar-tools">
+    <a href="/about" className="desktop-sidebar-text-action"><Home size={18} aria-hidden="true" /><span>Trang chủ</span></a>
     <button type="button" className="desktop-sidebar-text-action" aria-current={activeTab === 'settings' ? 'page' : undefined} onClick={() => setActiveTab('settings')}><Settings size={18} aria-hidden="true" /><span>Cài đặt</span></button>
     <a href="/about" target="_blank" rel="noopener noreferrer" className="desktop-sidebar-text-action"><Info size={18} aria-hidden="true" /><span>Về Hermes</span></a>
     <button type="button" className="desktop-sidebar-text-action" aria-expanded={extrasOpen} onClick={() => { setExtrasOpen(value => !value); setNotificationsOpen(false); setSearchOpen(false); }}><Bell size={18} aria-hidden="true" /><span>Tiện ích và thống kê</span><ChevronDown size={16} className={`ml-auto transition-transform ${extrasOpen ? 'rotate-180' : ''}`} aria-hidden="true" /></button>
