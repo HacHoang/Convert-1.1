@@ -29,7 +29,7 @@ require('../desktop-build/main.cjs');
 
 const tabLabels = {
   translate: 'Dịch nhanh',
-  batch: 'Dịch nhiều chương',
+  batch: 'Dịch hàng loạt',
   library: 'Thư viện',
   dictionary: 'Từ điển',
   settings: 'Cài đặt',
@@ -168,14 +168,14 @@ async function auditToolbarMoreMenu() {
     return [...group.querySelectorAll(':scope > button, :scope > div > button[aria-haspopup="menu"]')]
       .map(button => button.getAttribute('aria-label'));
   })()`);
-  assert.deepEqual(primaryActions, ['Mở tệp', 'Dán từ clipboard', 'Sao chép bản dịch', 'Lưu file .txt', 'Thêm công cụ']);
+  assert.deepEqual(primaryActions, ['Mở tệp', 'Dán từ clipboard', 'Sao chép bản dịch', 'Lưu file .txt', 'Tùy chọn bản dịch']);
 
   const opened = await main.webContents.executeJavaScript(`(() => {
-    const trigger = document.querySelector('main > div:not(.hidden) button[aria-label="Thêm công cụ"]');
+    const trigger = document.querySelector('main > div:not(.hidden) button[aria-label="Tùy chọn bản dịch"]');
     trigger?.click();
     return Boolean(trigger);
   })()`);
-  assert.equal(opened, true, 'Thiếu nút Thêm công cụ');
+  assert.equal(opened, true, 'Thiếu nút Tùy chọn bản dịch');
   await wait(80);
   const menu = await main.webContents.executeJavaScript(`(() => {
     const element = document.querySelector('main > div:not(.hidden) [role="menu"][aria-label="Công cụ bổ sung"]');
@@ -870,7 +870,7 @@ async function auditReadingFirstUI() {
     sourceHidden: !document.querySelector('[data-source-pane]'),
     readerVisible: Boolean(document.querySelector('.translation-reading-surface')),
   }))()`);
-  assert.deepEqual(initial.tabs, ['Dịch nhanh', 'Dịch hàng loạt', 'Mô-đun']);
+  assert.deepEqual(initial.tabs, ['Dịch nhanh', 'Dịch hàng loạt', 'Thư viện', 'Cá nhân']);
   assert.equal(initial.sourceHidden && initial.readerVisible, true, 'Mặc định phải ưu tiên vùng đọc');
   const sourceOpened = await main.webContents.executeJavaScript(`(() => {
     const button = [...document.querySelectorAll('main > div:not(.hidden) button')].find(item => item.textContent.trim() === 'Nhập bản gốc' || item.textContent.trim() === 'Bản gốc');
@@ -890,18 +890,15 @@ async function auditReadingFirstUI() {
   await wait(50);
   assert.equal(await main.webContents.executeJavaScript(`!document.querySelector('[data-source-pane]')`), true, 'Đóng bản gốc phải trả lại vùng đọc');
 
-  await main.webContents.executeJavaScript(`document.querySelector('[data-primary-navigation="mobile"] button[aria-label="Mô-đun"]')?.click()`);
+  await main.webContents.executeJavaScript(`document.querySelector('[data-primary-navigation="mobile"] button[aria-label="Cá nhân"]')?.click()`);
   await wait(50);
-  const modules = await main.webContents.executeJavaScript(`(() => ({
-    dialog: Boolean(document.querySelector('[role="dialog"][aria-label="Mô-đun hiển thị"]')),
-    lookup: Boolean(document.querySelector('button[aria-label="Tắt Tra từ nhanh"]')),
-    palette: Boolean(document.querySelector('[role="group"][aria-label="Màu nền đọc"]')),
+  const personal = await main.webContents.executeJavaScript(`(() => ({
+    dialog: Boolean(document.querySelector('[role="dialog"][aria-label="Cá nhân"]')),
+    settings: Boolean(document.querySelector('.personal-sheet-link button, button.personal-sheet-link')),
+    libraryInNav: Boolean(document.querySelector('[data-primary-navigation="mobile"] [data-nav-tab="library"]')),
   }))()`);
-  assert.deepEqual(modules, { dialog: true, lookup: true, palette: true });
-  await main.webContents.executeJavaScript(`document.querySelector('button[aria-label="Hiện Thư viện trên thanh điều hướng"]')?.click()`);
-  await wait(50);
-  assert.equal(await main.webContents.executeJavaScript(`Boolean(document.querySelector('[data-primary-navigation="mobile"] [data-nav-tab="library"]'))`), true, 'Mô-đun được ghim phải xuất hiện trong điều hướng');
-  await main.webContents.executeJavaScript(`document.querySelector('button[aria-label="Đóng mô-đun"]')?.click()`);
+  assert.deepEqual(personal, { dialog: true, settings: true, libraryInNav: true });
+  await main.webContents.executeJavaScript(`document.querySelector('button[aria-label="Đóng Cá nhân"]')?.click()`);
 
   main.setBounds({ x: 0, y: 0, width: 1280, height: 839 });
   main.showInactive();

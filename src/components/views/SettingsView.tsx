@@ -17,13 +17,16 @@ import {
   Download,
   Upload,
   Palette,
-  Type
+  Type,
+  BookA,
+  ChevronRight
 } from 'lucide-react';
 
 export const SettingsView: React.FC = () => {
   const { 
     settings, 
     updateSettings, 
+    setActiveTab,
     namesList, 
     vietphraseMap, 
     savedChapters,
@@ -34,6 +37,12 @@ export const SettingsView: React.FC = () => {
   const background = useBackgroundTasks();
 
   const [testSpeechPlaying, setTestSpeechPlaying] = useState(false);
+  const [quickLookupEnabled, setQuickLookupEnabled] = useState(() => localStorage.getItem('hermes.quickLookupEnabled') !== 'false');
+  const changeQuickLookup = (enabled: boolean) => {
+    setQuickLookupEnabled(enabled);
+    localStorage.setItem('hermes.quickLookupEnabled', String(enabled));
+    window.dispatchEvent(new Event('hermes:quick-lookup-setting'));
+  };
   const [readerPalette, setReaderPalette] = useState<'paper' | 'ink'>(() => {
     if (localStorage.getItem('hermes.readerPaletteManual') === 'true') return localStorage.getItem('hermes.readerPalette') === 'ink' ? 'ink' : 'paper';
     return settings.theme === 'dark' || (settings.theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches) ? 'ink' : 'paper';
@@ -95,6 +104,18 @@ export const SettingsView: React.FC = () => {
 
   return (
     <div className="app-settings-content flex-1 overflow-y-auto bg-canvas text-main p-4 sm:p-6 space-y-5 max-w-4xl mx-auto w-full">
+      <Panel className="p-4 sm:p-5 space-y-3">
+        <h3 className="font-semibold text-main">Công cụ dịch</h3>
+        <button type="button" className="flex min-h-14 w-full items-center gap-3 rounded-xl border border-line bg-raised px-3 text-left hover:border-accent hover:bg-accent-soft" onClick={() => setActiveTab('dictionary')}>
+          <BookA size={20} className="text-accent" aria-hidden="true" />
+          <span className="flex min-w-0 flex-1 flex-col"><strong>Từ điển</strong><small className="text-muted">Tra cứu và chỉnh tên riêng, VietPhrase</small></span>
+          <ChevronRight size={18} className="text-muted" aria-hidden="true" />
+        </button>
+        <label className="flex min-h-12 items-center justify-between gap-3 text-sm">
+          <span><strong className="block">Tra từ nhanh</strong><small className="text-muted">Chọn từ trong bản dịch để xem nghĩa</small></span>
+          <Toggle checked={quickLookupEnabled} onChange={event => changeQuickLookup(event.target.checked)} aria-label="Bật Tra từ nhanh" />
+        </label>
+      </Panel>
       <Panel className="p-4 sm:p-5 space-y-5">
         <div className="flex items-center gap-2 font-semibold text-main"><Palette size={19} className="text-accent" /><h3>Giao diện và kiểu chữ</h3></div>
         <label className="block space-y-2">

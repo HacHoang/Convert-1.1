@@ -588,10 +588,10 @@ export const AndroidHeader: React.FC = () => {
                 )}
               </div>
 
-              <div className="flex flex-wrap gap-x-2 px-2 text-xs text-muted">
-                <a href="/about" target="_blank" rel="noopener noreferrer" aria-label="Về Hermes, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Về Hermes</a>
-                <a href="/privacy" target="_blank" rel="noopener noreferrer" aria-label="Chính sách bảo mật, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Chính sách bảo mật</a>
-                <a href="/terms" target="_blank" rel="noopener noreferrer" aria-label="Điều khoản, mở trong thẻ mới" className="hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Điều khoản</a>
+              <div className="flex flex-nowrap items-center justify-center gap-2 px-1 text-xs text-muted">
+                <a href="/about" target="_blank" rel="noopener noreferrer" aria-label="Về Hermes, mở trong thẻ mới" className="whitespace-nowrap hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Về Hermes</a>
+                <a href="/privacy" target="_blank" rel="noopener noreferrer" aria-label="Chính sách bảo mật, mở trong thẻ mới" className="whitespace-nowrap hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Bảo mật</a>
+                <a href="/terms" target="_blank" rel="noopener noreferrer" aria-label="Điều khoản, mở trong thẻ mới" className="whitespace-nowrap hover:text-accent focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent">Điều khoản</a>
               </div>
 
             </div>

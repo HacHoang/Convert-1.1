@@ -1808,8 +1808,8 @@ export const TranslateView: React.FC = () => {
               className={`flex h-10 w-10 items-center justify-center rounded-lg border transition-colors shadow-2xs ${
                 isMoreMenuOpen ? 'border-accent bg-accent-soft text-accent' : 'border-line bg-raised text-main hover:bg-hover'
               }`}
-              title="Thêm công cụ"
-              aria-label="Thêm công cụ"
+              title="Tùy chọn bản dịch"
+              aria-label="Tùy chọn bản dịch"
               aria-haspopup="menu"
               aria-expanded={isMoreMenuOpen}
             >

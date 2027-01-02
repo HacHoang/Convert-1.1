@@ -26,7 +26,7 @@ require('../desktop-build/main.cjs');
 
 const tabLabels = {
   translate: 'Dịch nhanh',
-  batch: 'Dịch nhiều chương',
+  batch: 'Dịch hàng loạt',
   dictionary: 'Từ điển',
 };
 
@@ -41,24 +41,40 @@ async function setViewport(width) {
 
 async function selectTab(tab) {
   const label = tabLabels[tab];
+  if (tab === 'dictionary') {
+    const settingsOpened = await main.webContents.executeJavaScript(`(() => {
+      const desktop = document.querySelector('[data-primary-navigation="desktop"]');
+      const mobile = document.querySelector('[data-primary-navigation="mobile"]');
+      if (desktop && getComputedStyle(desktop).display !== 'none') {
+        const settings = [...desktop.querySelectorAll('button')].find(element => element.getAttribute('aria-label') === 'Cài đặt' || element.textContent?.trim() === 'Cài đặt');
+        settings?.click();
+        return Boolean(settings);
+      }
+      const personal = mobile?.querySelector('button[aria-label="Cá nhân"]');
+      personal?.click();
+      return Boolean(personal);
+    })()`);
+    assert.equal(settingsOpened, true, 'Không mở được Cài đặt');
+    if (await main.webContents.executeJavaScript(`Boolean(document.querySelector('[role="dialog"][aria-label="Cá nhân"]'))`)) {
+      await main.webContents.executeJavaScript(`document.querySelector('.personal-sheet-link')?.click()`);
+    }
+    await waitFor(() => main.webContents.executeJavaScript(`Boolean(document.querySelector('.app-settings-content button'))`), 'settings');
+    const dictionaryOpened = await main.webContents.executeJavaScript(`(() => {
+      const button = [...document.querySelectorAll('.app-settings-content button')].find(element => element.textContent?.includes('Tra cứu và chỉnh tên riêng'));
+      button?.click();
+      return Boolean(button);
+    })()`);
+    assert.equal(dictionaryOpened, true, 'Không mở được Từ điển từ Cài đặt');
+  } else {
   const clicked = await main.webContents.executeJavaScript(`(() => {
     const button = [...document.querySelectorAll('[data-primary-navigation] button')].find(element => {
       const navigation = element.closest('[data-primary-navigation]');
       return element.getAttribute('data-nav-tab') === ${JSON.stringify(tab)} && navigation && getComputedStyle(navigation).display !== 'none';
     });
-    if (button) { button.click(); return 'direct'; }
-    const modules = [...document.querySelectorAll('[data-primary-navigation] button[aria-label="Mô-đun"]')]
-      .find(element => getComputedStyle(element.closest('[data-primary-navigation]')).display !== 'none');
-    modules?.click();
-    return modules ? 'module' : false;
+    if (button) { button.click(); return true; }
+    return false;
   })()`);
   assert.ok(clicked, `Không tìm thấy điều hướng ${label}`);
-  if (clicked === 'module') {
-    await waitFor(() => main.webContents.executeJavaScript(`Boolean(document.querySelector('[role="dialog"][aria-label="Mô-đun hiển thị"]'))`), 'module sheet');
-    await main.webContents.executeJavaScript(`(() => {
-      const button = [...document.querySelectorAll('.module-sheet-launch')].find(element => element.querySelector('strong')?.textContent?.trim() === ${JSON.stringify(label)});
-      button?.click();
-    })()`);
   }
   await waitFor(
     () => main.webContents.executeJavaScript(`document.querySelector('[data-mobile-section-title]')?.textContent?.trim() === ${JSON.stringify(label)}`),
