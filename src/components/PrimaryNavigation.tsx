@@ -144,6 +144,7 @@ export function PrimaryNavigation({ variant }: { variant: 'desktop' | 'mobile' }
         : <div className="primary-navigation-brand-label" aria-label="Hermes phiên bản 1.2"><img src="/assets/brand/hermes-wing.png" alt="" className="primary-navigation-logo" /><span>Hermes <small className="brand-version">1.2</small></span></div>}
       {!desktopCollapsed && <button type="button" className="primary-navigation-collapse" aria-label="Thu gọn thanh bên" onClick={() => setDesktopCollapsed(true)}><PanelLeftClose size={17} /></button>}
     </div>}
+    {variant === 'desktop' && <a href="/about" className="primary-navigation-home" aria-label="Trang chủ Hermes" title="Trang chủ Hermes"><Home size={19} aria-hidden="true" /><span>Trang chủ</span></a>}
     <div className="primary-navigation-items">
       {visibleItems.map(({ tab, label, shortLabel, icon: Icon }) => <button
         key={tab}
